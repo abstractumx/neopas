@@ -14,12 +14,13 @@ currency: pln
 official_url: https://opener.pl/en
 ticketing: sold through the organiser's own ticket page
 exclusive_ticketing: false
-contact_email: 
+contact_email: kontakt@alterart.pl
 source_urls:
   - https://opener.pl/en
+  - https://opener.pl/en/kontakt
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04
 discover: yes
 ---
-Poland's biggest multi-genre festival, 30 June to 3 July 2027 at Gdynia-Kosakowo airfield (venue coordinates), with major electronic acts on the announced bill. Tickets are on sale. Price and contact not read.
+Poland's biggest multi-genre festival, 30 June to 3 July 2027 at Gdynia-Kosakowo airfield (venue coordinates), with major electronic acts on the announced bill. Tickets are on sale. Price not read; the organiser's general address is on the contact page.

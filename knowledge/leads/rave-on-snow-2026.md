@@ -14,9 +14,10 @@ currency: eur
 official_url: https://raveonsnow.com/
 ticketing: sold through the organiser's own ticket page (tickets with accommodation)
 exclusive_ticketing: false
-contact_email: 
+contact_email: info@raveonsnow.com
 source_urls:
   - https://raveonsnow.com/
+  - https://raveonsnow.com/impressum
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04

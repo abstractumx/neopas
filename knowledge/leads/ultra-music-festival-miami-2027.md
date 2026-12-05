@@ -14,10 +14,11 @@ currency: usd
 official_url: https://ultramusicfestival.com/
 ticketing: buy buttons go to Front Gate Tickets (ultramusicfestival.frontgatetickets.com); not named as exclusive on the site
 exclusive_ticketing: false
-contact_email: 
+contact_email: info@ultramusicfestival.com
 source_urls:
   - https://ultramusicfestival.com/
+  - https://ultramusicfestival.com/terms-of-use
 status: new
 found_on: 2026-12-04
 ---
-Flagship Miami electronic festival, 26-28 March 2027 at Bayfront Park (venue coordinates), which anchors the busiest travel week for US dance-music buyers. No price, capacity or business email is published on the official page, only a help portal, so a first approach would need another route.
+Flagship Miami electronic festival, 26-28 March 2027 at Bayfront Park (venue coordinates), which anchors the busiest travel week for US dance-music buyers. No price or capacity is published on the official page. Contact is a help portal; the address recorded is the general one in the terms of use, not a commercial one, so a first approach may need another route.

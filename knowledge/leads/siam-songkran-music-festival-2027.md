@@ -14,12 +14,13 @@ currency: thb
 official_url: https://siamsongkran.info/
 ticketing: Ticketmelon (ticket links on the official site)
 exclusive_ticketing: false
-contact_email: 
+contact_email: info@oneasia.ventures
 source_urls:
   - https://siamsongkran.info/
+  - https://oneasia.ventures/
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04
 discover: yes
 ---
-Four-day water-festival rave over Thai New Year, 10-13 April 2027 at Bravo BKK in the RCA / Rama 9 area (coordinates approximate for the venue area). One-day general admission starts at 2,100 baht, a low entry price for travelling buyers. No business email is published, only social links.
+Four-day water-festival rave over Thai New Year, 10-13 April 2027 at Bravo BKK in the RCA / Rama 9 area (coordinates approximate for the venue area). One-day general admission starts at 2,100 baht, a low entry price for travelling buyers. The festival site publishes no email, only social links; the address recorded is the organiser's general one, on the organiser's own site.

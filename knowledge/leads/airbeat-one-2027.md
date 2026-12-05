@@ -14,12 +14,13 @@ currency: eur
 official_url: https://airbeat-one.de/en/
 ticketing: sold through the organiser's own ticket page
 exclusive_ticketing: false
-contact_email: 
+contact_email: info@airbeat-one.de
 source_urls:
   - https://airbeat-one.de/en/
+  - https://airbeat-one.de/en/contact/
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04
 discover: yes
 ---
-Big northern German EDM festival on the Neustadt-Glewe airfield (venue coordinates), 7-11 July 2027. Tickets are on sale. Price, capacity and a business address were not found on the page read.
+Big northern German EDM festival on the Neustadt-Glewe airfield (venue coordinates), 7-11 July 2027. Tickets are on sale. Price and capacity were not found on the page read; the company's general address is on the contact page.

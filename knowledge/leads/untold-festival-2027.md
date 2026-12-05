@@ -14,12 +14,13 @@ currency: ron
 official_url: https://untold.com/
 ticketing: sold through the organiser's own ticket page (tickets.untold.com)
 exclusive_ticketing: false
-contact_email: 
+contact_email: ask@untold.com
 source_urls:
   - https://untold.com/
+  - https://untold.com/contact
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04
 discover: yes
 ---
-Romania's largest festival, 5-8 August 2027 in Cluj-Napoca (city-centre coordinates). Passes start from 522.79 lei on the organiser's own shop. No business address on the home page.
+Romania's largest festival, 5-8 August 2027 in Cluj-Napoca (city-centre coordinates). Passes start from 522.79 lei on the organiser's own shop. A general address is shown on the contact page.

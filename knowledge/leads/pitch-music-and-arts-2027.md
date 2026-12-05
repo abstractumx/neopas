@@ -14,12 +14,13 @@ currency: aud
 official_url: https://pitchfestival.com.au/
 ticketing: sold out; waitlist and resale through Tixel
 exclusive_ticketing: false
-contact_email: 
+contact_email: hello@pitchfestival.com.au
 source_urls:
   - https://pitchfestival.com.au/
+  - https://www.pitchfestival.com.au/information
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04
 discover: yes
 ---
-Australia's leading techno and house camping festival, 5-9 March 2027 on Moyston Dunkeld Road at Mafeking in the Grampians (coordinates approximate for the site). The 2027 edition is already sold out, so there is nothing to sell now; it is a relationship lead for later years. The contact address on the site is hidden from automated readers.
+Australia's leading techno and house camping festival, 5-9 March 2027 on Moyston Dunkeld Road at Mafeking in the Grampians (coordinates approximate for the site). The 2027 edition is already sold out, so there is nothing to sell now; it is a relationship lead for later years. The contact address on the information page is shielded from automated readers and recorded as a browser shows it.

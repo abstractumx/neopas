@@ -14,10 +14,11 @@ currency: usd
 official_url: https://orlando.edc.com/
 ticketing: buy button goes to Front Gate Tickets (edcorlando.frontgatetickets.com); not named as exclusive on the site
 exclusive_ticketing: false
-contact_email: 
+contact_email: partnerships@insomniac.com
 source_urls:
   - https://orlando.edc.com/
+  - https://orlando.edc.com/contact-us/
 status: new
 found_on: 2026-12-04
 ---
-Three-day Florida edition on 5-7 November 2027 at Tinker Field (venue coordinates). It is eleven months away, so there is no urgency, but it gives the Americas calendar an autumn date. Price, capacity and contact were not published on the page read.
+Three-day Florida edition on 5-7 November 2027 at Tinker Field (venue coordinates). It is eleven months away, so there is no urgency, but it gives the Americas calendar an autumn date. Price and capacity were not published on the page read; the organiser's sponsorship address is on the contact page.

@@ -14,12 +14,13 @@ currency: eur
 official_url: https://sonar.es/
 ticketing: sold through the organiser's own ticket page
 exclusive_ticketing: false
-contact_email: 
+contact_email: sonar@sonar.es
 source_urls:
   - https://sonar.es/
+  - https://sonar.es/en/terms-and-conditons
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04
 discover: yes
 ---
-Barcelona's flagship electronic music festival, 17-19 June 2027 (city-centre coordinates; the home page does not name the venue). The full pass is listed at 160 euros with fees and taxes included. No ticketing partner or business address appears on the home page.
+Barcelona's flagship electronic music festival, 17-19 June 2027 (city-centre coordinates; the home page does not name the venue). The full pass is listed at 160 euros with fees and taxes included. No ticketing partner appears on the home page; the organiser's contact address is in the general conditions.

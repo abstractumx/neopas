@@ -14,9 +14,10 @@ currency: zar
 official_url: https://wls.howler.events/wlsnye2026
 ticketing: Howler (the organiser's official ticket page is hosted there)
 exclusive_ticketing: false
-contact_email: 
+contact_email: info@welovesummer.co.za
 source_urls:
   - https://wls.howler.events/wlsnye2026
+  - https://welovesummer.co.za/contact/
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04

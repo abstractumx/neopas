@@ -14,9 +14,10 @@ currency: aud
 official_url: https://fieldday.com.au/
 ticketing: Moshtix (the site says tickets are sold via Moshtix only)
 exclusive_ticketing: true
-contact_email: 
+contact_email: sponsorship@fuzzy.com.au
 source_urls:
   - https://fieldday.com.au/
+  - https://fuzzy.com.au/contact/
 status: new
 found_on: 2026-12-04
 verified_on: 2026-12-04
