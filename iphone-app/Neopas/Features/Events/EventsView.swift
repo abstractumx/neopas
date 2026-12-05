@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Upcoming events on sale, with the same quick filters as the website, the way into the
-/// early-bird festivals, and the events that fit what the person said they like.
+/// early-bird festivals, the events that fit what the person said they like, and festivals and
+/// clubs worldwide that we do not sell (name, dates, place and a link to their official site).
 struct EventsView: View {
     /// The way into the early-bird festivals, as a navigation value.
     private struct EarlyBirdsRoute: Hashable {}
@@ -17,6 +18,8 @@ struct EventsView: View {
     /// Festivals whose early window has not turned into the public sale yet.
     @State private var early: [Event] = []
     @State private var forYou: [Event] = []
+    /// Information-only listings: not sold here, tickets on the organiser's own site.
+    @State private var worldwide: [DiscoverListing] = []
 
     private var showsEarly: Bool { !early.isEmpty && (filter == .all || filter == .festivals) }
     private var showsForYou: Bool { !forYou.isEmpty && filter == .all }
@@ -61,9 +64,12 @@ struct EventsView: View {
                         Button("Try again") { Task { await load(more: false) } }
                     }
                     .listRowSeparator(.hidden)
-                } else if events.isEmpty && !loading {
+                } else if events.isEmpty && !loading && shownWorldwide.isEmpty {
                     ContentUnavailableView("No events on sale yet", systemImage: "calendar",
                                            description: Text("New dates appear here as soon as they go on sale."))
+                        .listRowSeparator(.hidden)
+                } else if events.isEmpty && !loading {
+                    Notice(text: "Tickets in the app are coming soon. Meanwhile, here are festivals and clubs around the world, each with a link to its official site.")
                         .listRowSeparator(.hidden)
                 }
                 Section {
@@ -78,10 +84,23 @@ struct EventsView: View {
                 if loading {
                     ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
                 }
+                if !shownWorldwide.isEmpty {
+                    Section {
+                        ForEach(shownWorldwide) { listing in
+                            NavigationLink(value: listing) { WorldwideRow(listing: listing) }
+                                .accessibilityIdentifier("discover-row")
+                        }
+                    } header: {
+                        Text("Worldwide")
+                    } footer: {
+                        Text("Not sold here: tickets on each organiser's official site.")
+                    }
+                }
             }
             .listStyle(.plain)
             .navigationTitle("Events")
             .navigationDestination(for: Event.self) { EventDetailView(event: $0) }
+            .navigationDestination(for: DiscoverListing.self) { DiscoverDetailView(listing: $0) }
             .navigationDestination(for: EarlyBirdsRoute.self) { _ in EarlyBirdsView(events: early) }
             .refreshable { await load(more: false) }
             .task(id: filter) { await load(more: false) }
@@ -110,6 +129,41 @@ struct EventsView: View {
         }
         // Optional extra: a site that does not have early birds yet simply shows none.
         if !more, let found: [Event] = try? await session.api.get("/api/v1/early-birds") { early = found }
+        if !more { await loadWorldwide() }
+    }
+
+    /// The worldwide listings that fit the chosen filter: clubs, festivals, or those on tonight.
+    private var shownWorldwide: [DiscoverListing] {
+        switch filter {
+        case .all: worldwide
+        case .clubs: worldwide.filter { EventCategory(type: $0.type) == .club }
+        case .festivals: worldwide.filter { EventCategory(type: $0.type) == .festival }
+        case .tonight:
+            worldwide.filter { $0.date <= Self.today && Self.today <= ($0.endDate ?? $0.date) }
+        }
+    }
+
+    private static var today: String {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: Date())
+    }
+
+    /// All information-only listings, soonest first (a failure keeps the last list).
+    private func loadWorldwide() async {
+        var items: [DiscoverListing] = []
+        var cursor: String?
+        do {
+            for _ in 0..<10 {
+                let page: (items: [DiscoverListing], next: String?) = try await session.api.page("/api/v1/discover", query: ["limit": "100", "cursor": cursor])
+                items += page.items
+                guard let next = page.next else { break }
+                cursor = next
+            }
+            worldwide = items.sorted { ($0.date, $0.name) < ($1.date, $1.name) }
+        } catch {}
     }
 
     /// The first few suggested events, in the site's order (best match first).
@@ -167,5 +221,28 @@ struct Tag: View {
             .padding(.horizontal, 8).padding(.vertical, 2)
             .background(Color.accentColor.opacity(0.15), in: Capsule())
             .foregroundStyle(Color.accentColor)
+    }
+}
+
+/// A festival or club we do not sell: what, when, where, and that tickets are on its official site.
+private struct WorldwideRow: View {
+    let listing: DiscoverListing
+
+    var body: some View {
+        let category = EventCategory(type: listing.type)
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: category.symbol)
+                .foregroundStyle(category.color)
+                .frame(width: 28, height: 28)
+                .background(Circle().strokeBorder(category.color, lineWidth: 1.5))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(listing.name).font(.headline)
+                Text(Format.day(listing.date, to: listing.endDate)).font(.subheadline).foregroundStyle(.secondary)
+                Text("\(Format.place(listing.city, listing.country)) · \(category.singular)").font(.subheadline).foregroundStyle(.secondary)
+                Text("Tickets on the official site").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }

@@ -10,6 +10,9 @@
 	<!-- iCloud container for syncing purchases through CloudKit; empty keeps them on the phone only (CLOUDKIT_CONTAINER). -->
 	<key>CloudKitContainer</key>
 	<string>$(CLOUDKIT_CONTAINER)</string>
+	<!-- The app only uses the system's HTTPS: no encryption of its own to declare for export. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
