@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>NEOPAS · Presentazione per investitori</title>
+<meta name="description" content="NEOPAS: biglietti e pass per club e festival. Il prodotto, il modello di ricavi e cosa serve per andare in vendita.">
+<link rel="stylesheet" href="presentazione.css">
+</head>
+<body>
+<!-- Facts come from the repository as of 2026-12-05 (CLAUDE.md "Where we are", the READMEs, config/, knowledge/leads/).
+     Screens show the app and the site with the invented sample venues of `npm run seed`.
+     No unsigned festival is named anywhere in this document (handbook rule 4). Rebuild with ./build.sh -->
+
+<!-- 1 · Cover -->
+<section class="page page--night cover">
+  <div class="cover__brand">NEOPAS</div>
+  <p class="cover__kicker">Presentazione per investitori · Dicembre 2026</p>
+  <h1>Biglietti e pass per club e festival, ovunque.</h1>
+  <p class="cover__sub">Un sito e un'app iPhone già costruiti. Qui trovate cosa fanno, come guadagnano e cosa serve per metterli in vendita.</p>
+  <div class="cover__phones">
+    <figure class="phone"><div class="phone__frame"><img src="img/app-evento.jpg" alt="Pagina di un evento nell'app"></div></figure>
+    <figure class="phone"><div class="phone__frame"><img src="img/app-eventi.jpg" alt="Elenco degli eventi nell'app"></div></figure>
+    <figure class="phone"><div class="phone__frame"><img src="img/app-mappa.jpg" alt="Mappa nell'app"></div></figure>
+  </div>
+  <div class="cover__foot"><span>neopas.com</span><span>Documento riservato</span></div>
+</section>
+
+<!-- 2 · Summary -->
+<section class="page">
+  <header class="top"><span class="brand">NEOPAS</span><span>In sintesi</span></header>
+  <div class="body">
+    <p class="eyebrow">In sintesi</p>
+    <h1>Il prodotto è costruito. Il prossimo passo è il primo locale.</h1>
+    <p class="lead">NEOPAS vende biglietti e pass per le serate nei club e per i festival, per conto di chi li organizza, e trattiene una commissione su ogni vendita. Chi compra ha un solo account e un codice QR nell'app. Chi organizza incassa direttamente sul proprio conto.</p>
+
+    <div class="kpis gap-l">
+      <div class="kpi"><b>3</b><span>prodotti già costruiti: sito, app iPhone, agenzia di marketing</span></div>
+      <div class="kpi"><b>125</b><span>festival censiti in 42 paesi, candidati ai primi accordi</span></div>
+      <div class="kpi"><b>10<small>%</small></b><span>commissione standard su ogni biglietto venduto</span></div>
+      <div class="kpi"><b>237</b><span>test automatici del sito, tutti superati</span></div>
+      <div class="kpi"><b>0</b><span>accordi firmati a oggi: nulla è ancora in vendita</span></div>
+    </div>
+
+    <div class="cols cols--3 gap-l">
+      <div class="block">
+        <h3>Cosa è pronto</h3>
+        <ul class="list">
+          <li>Catalogo, pagine evento, mappa mondiale, account con Apple o Google</li>
+          <li>Biglietto QR nell'app e sul sito, lettore QR per l'ingresso</li>
+          <li>Pass, prevendite early bird, acquisto a voce</li>
+          <li>Pagamenti con Stripe e Apple Pay scritti e coperti dai test</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>Cosa manca per vendere</h3>
+        <ul class="list">
+          <li>Il primo accordo di rivendita con un locale o un festival</li>
+          <li>Il sito online su neopas.com: in corso</li>
+          <li>Termini, privacy e attivazione dei pagamenti reali</li>
+          <li>L'app sull'App Store: la prima beta è pronta</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>Cosa chiediamo</h3>
+        <ul class="list">
+          <li>Capitale per i primi accordi, la messa in regola e il completamento del prodotto</li>
+          <li>Contatti diretti con club, festival e promoter</li>
+          <li>Il piano è a pagina 9, la richiesta a pagina 10</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel push">
+      <h3>Come funziona, in quattro passaggi</h3>
+      <div class="flow flow--night">
+        <div><small>01</small><b>Il locale firma</b><span>Un accordo di rivendita: NEOPAS vende i suoi biglietti e li promuove.</span></div>
+        <div><small>02</small><b>L'evento va in vendita</b><span>Sul sito e nell'app, con prezzi e posti decisi dal locale.</span></div>
+        <div><small>03</small><b>Il cliente paga</b><span>Con carta o Apple Pay. Riceve subito il codice QR.</span></div>
+        <div><small>04</small><b>Il locale incassa</b><span>Il pagamento arriva sul suo conto; NEOPAS trattiene la commissione.</span></div>
+      </div>
+    </div>
+  </div>
+  <footer class="foot"><span>NEOPAS · Presentazione per investitori · Dicembre 2026</span><span>2 / 10</span></footer>
+</section>
