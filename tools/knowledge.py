@@ -185,8 +185,20 @@ def clubs():
     return result
 
 
+def minimum_age():
+    """The default minimum age for events. Read from a top-level `minimum_age` in
+    config/guardrails.yml, or from the older `email.minimum_age` while that section still exists
+    (we send no e-mail any more, but the age limit still applies to every event)."""
+    rules = guardrails()
+    age = rules.get("minimum_age", (rules.get("email") or {}).get("minimum_age"))
+    if age in (None, ""):
+        die("minimum_age is missing in config/guardrails.yml. Ask the owner to set it (e.g. minimum_age: 18).")
+    return int(age)
+
+
 def events():
     known = clubs()
+    default_age = minimum_age()
     result = {}
     for event in _load("events"):
         slug = event["slug"]
@@ -201,7 +213,7 @@ def events():
             event["end_date"] = datetime.date.fromisoformat(event["end_date"])
         if event.get("end_date") and event["end_date"] < event["date"]:
             die(f"event '{slug}': end_date is before date")
-        event.setdefault("min_age", guardrails()["email"]["minimum_age"])
+        event.setdefault("min_age", default_age)
         seen = set()
         for ticket in event["ticket_types"]:
             for field in ("id", "name", "price", "capacity"):

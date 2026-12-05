@@ -373,7 +373,7 @@ def _setup_steps(key_mode, allow_live=False):
 
     # 6. One test purchase all the way: payment → webhook → tickets with QR.
     buy_do = ("In the app (or on the site) buy a ticket and pay with the test card 4242 4242 4242 4242, any future date, any "
-              "CVC. The ticket with its QR code must then appear under Tickets, and the e-mail preview in the site's log.")
+              "CVC. The ticket with its QR code must then appear under Tickets, in the app and on the site.")
     if not (ok_site and ok_hook and ok_demo):
         step("test_purchase", "A test purchase goes all the way through", "waiting", "Needs steps 3, 4 and 5.", buy_do, ["https://docs.stripe.com/testing#cards"])
         ok_buy = False

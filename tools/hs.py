@@ -161,7 +161,8 @@ def cmd_contact_delete(args):
 
 
 def cmd_opt_out(args):
-    """Record an unsubscribe. The mail tool refuses anyone with agency_opt_in != true."""
+    """Record that a person wants no more marketing (personal offers, later in-app notifications).
+    Permanent unless they opt in again themselves. We send no e-mail; the address only identifies the contact."""
     out(upsert_contact(args.email, {"agency_opt_in": "false"}))
 
 
