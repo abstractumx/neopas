@@ -39,6 +39,17 @@ export interface CheckoutDeps {
   now?: Date;
 }
 
+const VENUE_NOT_PAYABLE = "Tickets for this venue are not on sale yet: the venue has not finished its payment setup.";
+
+/**
+ * Stripe cannot find the venue's payout account (a made-up or deleted id, or Connect not set up on
+ * our side). A setup problem, not worth retrying: say so instead of "please try again".
+ */
+function venueAccountMissing(err: unknown): boolean {
+  const e = err as { code?: unknown; param?: unknown } | null;
+  return e?.code === "resource_missing" && typeof e.param === "string" && e.param.includes("destination");
+}
+
 /** Enforces ACCESS.buying: who is allowed to start a purchase at all. */
 export function assertMayBuy(buyer: UserDTO | null): asserts buyer is UserDTO {
   const rule = ACCESS.buying;
@@ -131,7 +142,7 @@ async function prepareOrder(db: Db, body: unknown, buyer: UserDTO | null, now: D
   }
   if (!event.stripe_account) {
     // Never take money that cannot be routed to the venue.
-    throw new AppError(409, "venue_not_payable", "Tickets for this venue are not on sale yet: the venue has not finished its payment setup.");
+    throw new AppError(409, "venue_not_payable", VENUE_NOT_PAYABLE);
   }
 
   // Reserve the seats: lock the ticket type, count sold + unexpired holds, insert our hold.
@@ -226,6 +237,7 @@ export async function createCheckout(db: Db, body: unknown, buyer: UserDTO | nul
     await db.query("DELETE FROM checkout_holds WHERE id = $1", [holdId]).catch(() => {});
     if (err instanceof AppError) throw err;
     console.error("[checkout] Stripe session creation failed:", err);
+    if (venueAccountMissing(err)) throw new AppError(409, "venue_not_payable", VENUE_NOT_PAYABLE);
     throw new AppError(502, "payment_provider_error", "The payment provider refused to start a checkout. Please try again.");
   }
   await db.query("UPDATE checkout_holds SET stripe_session_id = $1 WHERE id = $2", [session.id, holdId]);
@@ -289,6 +301,7 @@ export async function createApplePayOrder(db: Db, body: unknown, buyer: UserDTO 
     await db.query("DELETE FROM checkout_holds WHERE id = $1", [holdId]).catch(() => {});
     if (err instanceof AppError) throw err;
     console.error("[checkout] Stripe PaymentIntent creation failed:", err);
+    if (venueAccountMissing(err)) throw new AppError(409, "venue_not_payable", VENUE_NOT_PAYABLE);
     throw new AppError(502, "payment_provider_error", "The payment provider refused to start the payment. Please try again.");
   }
   await db.query("UPDATE checkout_holds SET stripe_session_id = $1 WHERE id = $2", [intent.id, holdId]);
