@@ -424,8 +424,12 @@ def cmd_setup(args):
         if pk:
             expected = "pk_live_" if mode == "live" else "pk_test_"
             if not pk.startswith(expected):
-                die(f"The publishable key must start with {expected} to match the {mode if mode != 'none' else 'test'} secret key"
-                    + (" (it looks like a secret key: never give that one to the site's public side)." if pk[:3] in ("sk_", "rk_") else "."))
+                pk_kind, pk_mode = _key_kind(pk)
+                found = (f"a {pk_mode} {pk_kind} key ({pk.split('_')[0]}_{pk_mode}_…)" if pk_mode else "not a Stripe key")
+                die(f"The publishable key must start with {expected} to match the {mode if mode != 'none' else 'test'} secret key; "
+                    f"STRIPE_PUBLISHABLE_KEY is {found}."
+                    + (" Never give a secret key to the site's public side." if pk_kind in ("secret", "restricted") else "")
+                    + (" Copy the Publishable key from the same page in Test mode: https://dashboard.stripe.com/test/apikeys" if mode == "test" else ""))
         if args.copy_key:
             set_site_env("STRIPE_SECRET_KEY", key)
         if pk:
