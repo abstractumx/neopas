@@ -152,14 +152,6 @@ export interface CheckoutRequest {
   age_confirmed?: boolean;
 }
 
-export interface SignupRequest {
-  email: string;
-  password: string;
-  name: string;
-  age_confirmed: true;
-  marketing_opt_in: boolean;
-}
-
 export interface UserDTO {
   id: string;
   email: string;
@@ -167,7 +159,9 @@ export interface UserDTO {
   email_verified: boolean;
   /** The person confirmed being of legal age (18+). Required to buy. */
   age_confirmed: boolean;
+  /** Recorded consent from before marketing e-mail stopped (2026-12-05); nothing sets it any more. */
   marketing_opt_in: boolean;
+  /** True only for an account made with e-mail + password before that closed; a password no longer signs anyone in. */
   has_password: boolean;
   created_at: string;
   /** The optional taste answers. Used for suggestions and, added up with other buyers', for an event's `audience`. */
@@ -249,6 +243,13 @@ export interface MyTicketDTO {
 
 export interface MyOrderDTO {
   order_id: string;
+  /**
+   * The Stripe id the order came from: the Checkout Session (`cs_…`, the `session_id` of
+   * POST /api/v1/checkout) or, for Apple Pay, the PaymentIntent (`pi_…`, the `payment_intent`
+   * of POST /api/v1/checkout/apple-pay). Lets the app find the new tickets right after paying.
+   * null for a pass reservation, which is not a payment.
+   */
+  payment_ref: string | null;
   created_at: string;
   quantity: number;
   amount: Money;

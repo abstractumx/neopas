@@ -12,10 +12,10 @@ export const ACCESS = {
 
   /** Reachable without signing in even when REQUIRE_LOGIN_TO_BROWSE is on. */
   alwaysPublic: [
-    "/login", "/signup", "/forgot", "/reset", "/verify", // getting an account
+    "/login", "/signup",                                 // getting an account (Apple / Google)
     "/legal",                                            // terms / privacy pages
     "/api/auth", "/api/v1/auth",                         // the endpoints those pages use
-    "/unsubscribe", "/api/unsubscribe",                  // links in e-mails must always work
+    "/unsubscribe", "/api/unsubscribe",                  // links in e-mails already sent must keep working
     "/scan", "/api/scan",                                // door staff: protected by the staff PIN
     "/api/stripe/webhook", "/api/admin",                 // machines: own signature / bearer token
     "/.well-known",

@@ -7,7 +7,7 @@ import { finishOAuth, isOAuthProvider, type OAuthTransaction } from "@backend/in
 import { signInWithIdentity } from "@backend/services/auth";
 import { oauthCookie, readOAuthCookie, sessionCookies } from "@backend/session-http";
 import { safeNext } from "@shared/next";
-import { authDeps, seeOther, withQuery } from "../../../../_auth";
+import { seeOther, withQuery } from "../../../../_auth";
 
 async function handle(req: Request, ctx: { params: Promise<{ provider: string }> }): Promise<Response> {
   const clear = oauthCookie(null);
@@ -29,7 +29,7 @@ async function handle(req: Request, ctx: { params: Promise<{ provider: string }>
       callback.search = new URL(req.url).search;
     }
     const identity = await finishOAuth(tx, callback, appleUser);
-    const session = await signInWithIdentity(await getDb(), identity, authDeps(req));
+    const session = await signInWithIdentity(await getDb(), identity, {});
     const next = safeNext(tx.next);
     const target = session.user.age_confirmed ? next : withQuery("/account/complete", { next });
     return seeOther(target, [...sessionCookies(session), clear]);

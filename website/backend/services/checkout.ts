@@ -44,7 +44,7 @@ export function assertMayBuy(buyer: UserDTO | null): asserts buyer is UserDTO {
   const rule = ACCESS.buying;
   if (rule.requiresSession && !buyer) throw new AppError(401, "auth_required", "Sign in to buy tickets.");
   if (rule.requiresVerifiedEmail && !buyer!.email_verified) {
-    throw new AppError(403, "email_not_verified", "Confirm your e-mail address before buying: use the link we sent you.");
+    throw new AppError(403, "email_not_verified", "Your e-mail address is not confirmed. Sign in with Apple or Google to buy tickets.");
   }
   if (rule.requiresAgeConfirmation && !buyer!.age_confirmed) {
     throw new AppError(403, "account_age_unconfirmed", "Confirm in your account that you are of legal age (18+) before buying.");

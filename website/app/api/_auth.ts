@@ -1,25 +1,17 @@
-// Glue for the account routes: real dependencies for the auth services, and a wrapper for
+// Glue for the account routes: real dependencies for the account services, and a wrapper for
 // plain HTML form posts (no client JavaScript: every outcome is a 303 redirect).
 import { getDb, type Db } from "@backend/db";
-import { siteUrl } from "@backend/env";
 import { AppError } from "@backend/errors";
-import { clientIp, origin } from "@backend/http";
-import { optOutIfConfigured, upsertOptedInContact } from "@backend/integrations/hubspot";
-import { sendAccountEmail } from "@backend/integrations/resend";
-import type { AuthDeps, RequestContext } from "@backend/services/auth";
+import { optOutIfConfigured } from "@backend/integrations/hubspot";
+import type { CrmDeps } from "@backend/services/auth";
 import { assertSameOrigin, caller, type Caller } from "@backend/session-http";
 import type { UserDTO } from "@shared/types";
 import { loginPath, safeNext } from "@shared/next";
 
-export function authDeps(req: Request): AuthDeps {
-  return {
-    sendEmail: sendAccountEmail,
-    siteUrl: siteUrl(origin(req)),
-    crm: { upsertOptIn: upsertOptedInContact, setOptOut: optOutIfConfigured },
-  };
+/** The CRM as the account services need it: only ever told about an opt-out (account deletion). */
+export function accountDeps(): { crm: CrmDeps } {
+  return { crm: { setOptOut: optOutIfConfigured } };
 }
-
-export const requestContext = (req: Request): RequestContext => ({ ip: clientIp(req) });
 
 /** 303 to a path on this site (relative Location: correct behind any proxy). */
 export function seeOther(path: string, cookies: string[] = []): Response {

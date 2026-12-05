@@ -75,9 +75,6 @@ async function userRow(q: Queryable, id: string): Promise<Row> {
   return (await q.query("SELECT * FROM users WHERE id = $1", [id]))[0];
 }
 
-/** The closed e-mail + password routes (kept for old app builds) answer with this. */
-export const EMAIL_ACCOUNTS_CLOSED = { code: "email_accounts_closed", message: "E-mail accounts are closed: sign in with Apple." } as const;
-
 // ---------------------------------------------------------------- sessions
 
 /** Always a brand-new token: signing in never reuses an existing session (rotation). */

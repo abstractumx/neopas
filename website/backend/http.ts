@@ -1,5 +1,5 @@
 import { AppError, badRequest } from "./errors";
-import { API_ROUTES, type ApiResponse, type ApiRoute, type Pagination } from "@shared/contract";
+import { API_ROUTES, type ApiResponse, type ApiRoute, type GoneCode, type Pagination } from "@shared/contract";
 import type { ApiError } from "@shared/types";
 
 /** Shared-cache policy for public GET endpoints: fresh 30 s at the CDN, stale up to 2 min. */
@@ -28,6 +28,21 @@ export function reply<K extends ApiRoute>(routeKey: K, data: ApiResponse<K>, ini
   return json(body, { status: info.status, cache: init.cache });
 }
 
+/** What a closed route says (shown to people using an old app build). */
+const GONE_MESSAGES: Record<GoneCode, string> = {
+  email_accounts_closed: "E-mail accounts are closed: sign in with Apple.",
+};
+
+/**
+ * The handler of a closed contract endpoint (`gone` in shared/contract.ts): kept so old app
+ * builds get a clear answer, it reads nothing and answers every request with 410.
+ */
+export function gone<K extends ApiRoute>(routeKey: K): (req: Request) => Promise<Response> {
+  const code = API_ROUTES[routeKey].gone;
+  if (!code) throw new Error(`${routeKey} is not closed in shared/contract.ts`);
+  return async () => errorResponse(new AppError(410, code, GONE_MESSAGES[code]));
+}
+
 export function errorResponse(err: unknown): Response {
   if (err instanceof AppError) {
     const body: ApiError = { error: { code: err.code, message: err.message } };
@@ -51,11 +66,13 @@ export function route<C = unknown>(fn: Handler<C>): Handler<C> {
   };
 }
 
-export async function readJson(req: Request, maxBytes = 64 * 1024): Promise<unknown> {
+/** `allowEmpty`: an empty body reads as `{}` (for endpoints whose every field is optional). */
+export async function readJson(req: Request, maxBytes = 64 * 1024, opts: { allowEmpty?: boolean } = {}): Promise<unknown> {
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > maxBytes) throw new AppError(413, "payload_too_large", "Request body is too large.");
   const text = await req.text();
   if (Buffer.byteLength(text) > maxBytes) throw new AppError(413, "payload_too_large", "Request body is too large.");
+  if (opts.allowEmpty && !text.trim()) return {};
   try {
     return JSON.parse(text);
   } catch {

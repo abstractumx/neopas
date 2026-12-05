@@ -6,6 +6,11 @@ const config: NextConfig = {
   // The SQL migrations are read from disk at first use; make sure they ship with every function.
   outputFileTracingIncludes: { "/**": ["./database/migrations/**"] },
   poweredByHeader: false,
+  // E-mail accounts closed on 2026-12-05: links to the old confirmation and password pages,
+  // already sent in e-mails, land on the sign-in page instead of a 404.
+  async redirects() {
+    return ["/verify", "/forgot", "/reset"].map((source) => ({ source, destination: "/login", permanent: false }));
+  },
   async headers() {
     return [
       {

@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /** Constant-time string comparison (hashing first hides the length difference too). */
 export function safeEqual(a: string, b: string): boolean {
@@ -31,12 +31,7 @@ export function newTicketCode(): string {
   return out;
 }
 
-/** 256 bits of randomness, URL-safe: session, verification and reset tokens. */
-/** Six digits, uniformly random, leading zeros kept. */
-export function newEmailCode(): string {
-  return String(randomInt(0, 1_000_000)).padStart(6, "0");
-}
-
+/** 256 bits of randomness, URL-safe: session tokens. */
 export function randomToken(): string {
   return randomBytes(32).toString("base64url");
 }

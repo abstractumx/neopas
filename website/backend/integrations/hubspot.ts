@@ -17,27 +17,6 @@ async function call(path: string, method: string, token: string, body: unknown):
   return res.json();
 }
 
-/** Creates or updates the contact as opted in (agency_opt_in / agency_age_confirmed = "true"). */
-export async function upsertOptedInContact(contact: { email: string; name: string }): Promise<void> {
-  const token = env("HUBSPOT_ACCESS_TOKEN");
-  if (!token) {
-    console.warn("[hubspot] HUBSPOT_ACCESS_TOKEN is not set: contact not synced.");
-    return;
-  }
-  const [firstname, ...rest] = contact.name.trim().split(/\s+/);
-  const properties: Record<string, string> = { agency_opt_in: "true", agency_age_confirmed: "true" };
-  if (firstname) properties.firstname = firstname;
-  if (rest.length) properties.lastname = rest.join(" ");
-  const found = await call("/search", "POST", token, {
-    filterGroups: [{ filters: [{ propertyName: "email", operator: "EQ", value: contact.email }] }],
-    properties: ["email"],
-    limit: 1,
-  });
-  const id = found.results?.[0]?.id;
-  if (id) await call(`/${encodeURIComponent(String(id))}`, "PATCH", token, { properties });
-  else await call("", "POST", token, { properties: { email: contact.email, ...properties } });
-}
-
 /** Like setAgencyOptOut, but a missing token is a quiet no-op (account flows must not fail on it). */
 export async function optOutIfConfigured(email: string): Promise<void> {
   if (!env("HUBSPOT_ACCESS_TOKEN")) {

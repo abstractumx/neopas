@@ -1,13 +1,6 @@
-import { getDb } from "@backend/db";
-import { badRequest } from "@backend/errors";
-import { readJson, reply, route } from "@backend/http";
-import { login, toSessionDTO } from "@backend/services/auth";
-import { requestContext } from "../../../_auth";
+import { gone } from "@backend/http";
 
-// For API clients: returns a bearer session token (no cookie is set).
-export const POST = route(async (req) => {
-  const body = await readJson(req);
-  if (typeof body !== "object" || body === null || Array.isArray(body)) throw badRequest("Body must be a JSON object.");
-  const session = await login(await getDb(), body as Record<string, unknown>, requestContext(req), "bearer");
-  return reply("POST /api/v1/auth/login", toSessionDTO(session));
-});
+// Was e-mail + password sign-in. E-mail accounts closed on 2026-12-05 (the site sends no e-mail and
+// signs people in with Apple or Google only). Kept because old app builds call it: every
+// request gets 410 email_accounts_closed.
+export const POST = gone("POST /api/v1/auth/login");

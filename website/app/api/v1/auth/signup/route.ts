@@ -1,11 +1,6 @@
-import { getDb } from "@backend/db";
-import { readJson, reply, route } from "@backend/http";
-import { devEmailCode } from "@backend/integrations/resend";
-import { signup } from "@backend/services/auth";
-import { authDeps, requestContext } from "../../../_auth";
+import { gone } from "@backend/http";
 
-// Same answer whether or not the address already has an account.
-export const POST = route(async (req) => {
-  const pending = await signup(await getDb(), await readJson(req), requestContext(req), authDeps(req));
-  return reply("POST /api/v1/auth/signup", { status: "verification_sent", preview_code: devEmailCode(pending.email) ?? undefined });
-});
+// Was e-mail + password sign-up. E-mail accounts closed on 2026-12-05 (the site sends no e-mail and
+// signs people in with Apple or Google only). Kept because old app builds call it: every
+// request gets 410 email_accounts_closed.
+export const POST = gone("POST /api/v1/auth/signup");

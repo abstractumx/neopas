@@ -1,5 +1,5 @@
 // The contract between the front end and the back end: every endpoint the browser (and the
-// future iOS app) may call, with the exact shape of what goes in and what comes back.
+// iPhone app) may call, with the exact shape of what goes in and what comes back.
 //
 // Both sides are compiled against this file:
 //   front end  frontend/api.ts   callApi("POST /api/v1/checkout", { body })   input and result typed here
@@ -7,12 +7,9 @@
 // tests/contract.test.ts fails when a route exists that is not listed here, or the other way round.
 import type {
   ApplePayOrderDTO, CheckoutDTO, CheckoutRequest, PaymentMethodsDTO, DiscoverDTO, EventDTO, FacetsDTO, MapRegion, MyOrderDTO, MyPassDTO, PassOfferDTO,
-  PassEntryCodeDTO, PassCodeDTO, PassReservationRequest, PassReservationResultDTO, ProfileRequest, RecommendationsDTO, ScanResult, SessionDTO, SignupRequest, UserDTO, VenueType,
+  PassEntryCodeDTO, PassCodeDTO, PassReservationRequest, PassReservationResultDTO, ProfileRequest, RecommendationsDTO, ScanResult, SessionDTO, UserDTO, VenueType,
   VoiceOrderDTO, VoiceOrderRequest,
 } from "./types";
-
-// `preview_code`: only on a development server with no e-mail provider connected, where nothing
-// can be sent; it lets the flow be tried. Never present in production.
 
 /** Query flags are sent as text: "true" / "1" or "false" / "0". */
 type Flag = boolean | "true" | "false" | "1" | "0";
@@ -33,17 +30,26 @@ export interface ApiContract {
   "GET /api/v1/discover": { query?: Page & { type?: VenueType; country?: string; region?: Exclude<MapRegion, "world"> }; response: DiscoverDTO[] };
   "GET /api/v1/passes": { response: PassOfferDTO };
 
-  // Accounts
-  "POST /api/v1/auth/signup": { body: SignupRequest; response: { status: "verification_sent"; preview_code?: string } };
-  /** Confirms the caller's e-mail address with the six-digit code; answers with a fresh session. */
-  "POST /api/v1/auth/verify-code": { body: { code: string }; response: SessionDTO };
-  /** E-mails the caller a new code; the earlier one stops working. */
-  "POST /api/v1/auth/resend-code": { response: { status: "verification_sent"; preview_code?: string } };
-  "POST /api/v1/auth/login": { body: { email: string; password: string }; response: SessionDTO };
+  // Accounts. Since 2026-12-05 the only ways in are Sign in with Apple (app) and Apple or
+  // Google (website); no e-mail is ever sent. The four e-mail + password routes are kept
+  // because old app builds call them: they answer 410 `email_accounts_closed` (see `gone`).
+  /** Closed: always 410 `email_accounts_closed`. Was e-mail + password sign-up. */
+  "POST /api/v1/auth/signup": { body?: unknown; response: never };
+  /** Closed: always 410 `email_accounts_closed`. Was the six-digit code from the confirmation e-mail. */
+  "POST /api/v1/auth/verify-code": { body?: unknown; response: never };
+  /** Closed: always 410 `email_accounts_closed`. Was "e-mail me a new code". */
+  "POST /api/v1/auth/resend-code": { body?: unknown; response: never };
+  /** Closed: always 410 `email_accounts_closed`. Was e-mail + password sign-in. */
+  "POST /api/v1/auth/login": { body?: unknown; response: never };
   "POST /api/v1/auth/logout": { response: { status: "signed_out" } };
   /** Sign in with Apple from the iPhone app: Apple's identity token and the raw nonce the app generated. */
   "POST /api/v1/auth/apple": { body: { identity_token: string; nonce: string; name?: string }; response: SessionDTO };
-  /** Confirms legal age (required to buy) for an account created with Apple or Google. */
+  /**
+   * Development only (404 `not_found` in production, nothing created): a brand-new account that
+   * may buy at once (verified, legal age confirmed), signed in, for the app's automated UI tests.
+   */
+  "POST /api/v1/auth/dev": { body?: { name?: string }; response: SessionDTO };
+  /** Confirms legal age (required to buy). `marketing_opt_in` is still accepted from old app builds and ignored. */
   "POST /api/v1/me/complete": { body: { age_confirmed: true; marketing_opt_in?: boolean }; response: UserDTO };
   "GET /api/v1/me": { response: UserDTO };
   "PATCH /api/v1/me": { body: { name: string }; response: UserDTO };
@@ -92,14 +98,22 @@ export type ApiInput<K extends ApiRoute> = Omit<ApiContract[K], "response">;
  */
 export type ApiAuth = "public" | "session" | "buyer" | "staff";
 
+/** Error codes of closed routes. */
+export type GoneCode = "email_accounts_closed";
+
 export interface ApiRouteInfo {
   auth: ApiAuth;
-  /** HTTP status of a successful answer. */
-  status: 200 | 201 | 202;
+  /** HTTP status of a successful answer; 410 for a closed route (see `gone`). */
+  status: 200 | 201 | 202 | 410;
   /** "data": the answer is `{ "data": <response> }` (plus `pagination` when `paged`). "bare": the response itself. */
   envelope: "data" | "bare";
   /** The answer also carries `pagination: { next_cursor, has_more }`. */
   paged?: true;
+  /**
+   * Closed: the route is kept for old app builds and answers every request with 410 and this
+   * error code (`{"error": {"code", "message"}}`). Never removed, never reused.
+   */
+  gone?: GoneCode;
 }
 
 export const API_ROUTES: { readonly [K in ApiRoute]: ApiRouteInfo } = {
@@ -109,12 +123,13 @@ export const API_ROUTES: { readonly [K in ApiRoute]: ApiRouteInfo } = {
   "GET /api/v1/early-birds": { auth: "public", status: 200, envelope: "data" },
   "GET /api/v1/discover": { auth: "public", status: 200, envelope: "data", paged: true },
   "GET /api/v1/passes": { auth: "public", status: 200, envelope: "data" },
-  "POST /api/v1/auth/signup": { auth: "public", status: 202, envelope: "data" },
-  "POST /api/v1/auth/verify-code": { auth: "session", status: 200, envelope: "data" },
-  "POST /api/v1/auth/resend-code": { auth: "session", status: 202, envelope: "data" },
-  "POST /api/v1/auth/login": { auth: "public", status: 200, envelope: "data" },
+  "POST /api/v1/auth/signup": { auth: "public", status: 410, envelope: "data", gone: "email_accounts_closed" },
+  "POST /api/v1/auth/verify-code": { auth: "public", status: 410, envelope: "data", gone: "email_accounts_closed" },
+  "POST /api/v1/auth/resend-code": { auth: "public", status: 410, envelope: "data", gone: "email_accounts_closed" },
+  "POST /api/v1/auth/login": { auth: "public", status: 410, envelope: "data", gone: "email_accounts_closed" },
   "POST /api/v1/auth/logout": { auth: "public", status: 200, envelope: "data" },
   "POST /api/v1/auth/apple": { auth: "public", status: 200, envelope: "data" },
+  "POST /api/v1/auth/dev": { auth: "public", status: 201, envelope: "data" },
   "POST /api/v1/me/complete": { auth: "session", status: 200, envelope: "data" },
   "GET /api/v1/me": { auth: "session", status: 200, envelope: "data" },
   "PATCH /api/v1/me": { auth: "session", status: 200, envelope: "data" },
@@ -165,18 +180,10 @@ export function apiTarget(route: ApiRoute, params?: Record<string, string>, quer
  * Every form may also send `next`: the page to return to afterwards.
  */
 export const FORM_ROUTES = {
-  "/api/auth/signup": { auth: "public", fields: ["email", "password", "name"], checkboxes: ["age_confirmed", "marketing_opt_in"] },
-  "/api/auth/login": { auth: "public", fields: ["email", "password"], checkboxes: [] },
   "/api/auth/logout": { auth: "session", fields: [], checkboxes: [] },
-  "/api/auth/forgot": { auth: "public", fields: ["email"], checkboxes: [] },
-  "/api/auth/reset": { auth: "public", fields: ["token", "password"], checkboxes: [] },
-  "/api/auth/verify": { auth: "public", fields: ["token", "password"], checkboxes: [] },
-  "/api/auth/verify-code": { auth: "public", fields: ["code"], checkboxes: [] },
-  "/api/auth/resend": { auth: "public", fields: [], checkboxes: [] },
-  "/api/account/complete": { auth: "session", fields: [], checkboxes: ["age_confirmed", "marketing_opt_in"] },
-  "/api/account/profile": { auth: "session", fields: ["name"], checkboxes: ["marketing_opt_in"] },
-  "/api/account/password": { auth: "session", fields: ["current", "password"], checkboxes: [] },
-  "/api/account/delete": { auth: "session", fields: ["password"], checkboxes: ["confirm"] },
+  "/api/account/complete": { auth: "session", fields: [], checkboxes: ["age_confirmed"] },
+  "/api/account/profile": { auth: "session", fields: ["name"], checkboxes: [] },
+  "/api/account/delete": { auth: "session", fields: [], checkboxes: ["confirm"] },
   "/api/account/pass-cancel": { auth: "session", fields: ["event"], checkboxes: [] },
 } as const satisfies Record<string, { auth: ApiAuth; fields: readonly string[]; checkboxes: readonly string[] }>;
 
@@ -192,7 +199,7 @@ export const OTHER_ROUTES: Record<string, string> = {
   "/api/admin/passes/summary": "Called by the agency tools for the pass report.",
   "/api/admin/media": "Called by the agency tools to upload a venue photo or event picture before publishing.",
   "/media/[file]": "A stored poster picture (venue photo or event picture), served by the site itself.",
-  "/api/unsubscribe": "Form on the /unsubscribe page reached from an e-mail link.",
+  "/api/unsubscribe": "Form on the /unsubscribe page, reached from a link in an e-mail sent before e-mail stopped.",
   "/api/events": "Older address of the event list; use /api/v1/events.",
   "/api/checkout": "Older address of checkout; use /api/v1/checkout.",
   "/api/voice-order": "Older address of voice ordering; use /api/v1/voice-order.",

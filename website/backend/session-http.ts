@@ -17,8 +17,6 @@ export const GATE_COOKIE = "browse_pass";
 /** Not a credential: lets the static header show "Account" instead of "Sign in". */
 export const HINT_COOKIE = "signed_in";
 export const OAUTH_COOKIE = "oauth_tx";
-export const PENDING_COOKIE = "pending_signup";
-const PENDING_SECONDS = 24 * 3600;
 
 export function readCookie(req: Request, name: string): string | undefined {
   for (const part of (req.headers.get("cookie") ?? "").split(";")) {
@@ -63,29 +61,6 @@ export function oauthCookie(data: Record<string, unknown> | null): string {
 
 export function readOAuthCookie<T extends Record<string, unknown>>(req: Request): T | null {
   return openCookie<T>(readCookie(req, OAUTH_COOKIE), authSecret());
-}
-
-/**
- * Set when the sign-up form is submitted: which account this browser is waiting to confirm,
- * and where to go afterwards. Signed, so it cannot be pointed at someone else's account.
- */
-export interface PendingSignupCookie extends Record<string, unknown> {
-  uid: string;
-  email: string;
-  next: string;
-}
-
-export function pendingCookie(data: PendingSignupCookie | null): string {
-  const secret = authSecret();
-  if (!data || !secret) return cookie(PENDING_COOKIE, "", { maxAge: 0 });
-  return cookie(PENDING_COOKIE, sealCookie(data, secret, PENDING_SECONDS), { maxAge: PENDING_SECONDS });
-}
-
-export const readPendingCookie = (req: Request) => openPendingCookie(readCookie(req, PENDING_COOKIE));
-
-export function openPendingCookie(value: string | undefined): PendingSignupCookie | null {
-  const data = openCookie<PendingSignupCookie>(value, authSecret());
-  return data && typeof data.uid === "string" && typeof data.email === "string" ? { uid: data.uid, email: data.email, next: typeof data.next === "string" ? data.next : "/" } : null;
 }
 
 export function hasGatePass(req: Request): boolean {

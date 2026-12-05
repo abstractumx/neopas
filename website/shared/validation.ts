@@ -1,12 +1,10 @@
 // Input validation shared by API routes (authoritative) and UI (early feedback).
-import type { AgeGroup, CheckoutRequest, SignupRequest, VenueType, VoiceOrderRequest, VoiceTurn } from "./types";
+import type { AgeGroup, CheckoutRequest, VenueType, VoiceOrderRequest, VoiceTurn } from "./types";
 import { isValidTimeZone } from "./time";
 
 export const MAX_QUANTITY = 10;
 export const MAX_TRANSCRIPT = 500;
 export const MAX_HISTORY_TURNS = 8;
-export const MIN_PASSWORD = 10;
-export const MAX_PASSWORD = 200;
 export const MAX_NAME = 120;
 /** Taste profile: the answers on offer and how many can be picked. */
 export const AGE_GROUPS: readonly AgeGroup[] = ["18-24", "25-34", "35-44", "45+"];
@@ -89,13 +87,6 @@ export function parseVoiceOrderRequest(body: unknown): Parsed<VoiceOrderRequest>
   return { ok: true, value: { transcript, history, timezone: (body.timezone as string | undefined) ?? undefined } };
 }
 
-/** Length is the only password rule: at least MIN_PASSWORD characters, no composition rules. */
-export function passwordProblem(v: unknown): string | null {
-  if (typeof v !== "string" || v.length < MIN_PASSWORD) return `Use a password of at least ${MIN_PASSWORD} characters.`;
-  if (v.length > MAX_PASSWORD) return `Use a password of at most ${MAX_PASSWORD} characters.`;
-  return null;
-}
-
 export function normalizeEmail(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const email = v.trim().toLowerCase();
@@ -104,21 +95,6 @@ export function normalizeEmail(v: unknown): string | null {
 
 export function cleanName(v: unknown): string {
   return typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, MAX_NAME) : "";
-}
-
-export function parseSignupRequest(body: unknown): Parsed<SignupRequest> {
-  if (!isPlainObject(body)) return { ok: false, message: "Body must be a JSON object." };
-  const email = normalizeEmail(body.email);
-  if (!email) return { ok: false, message: "Enter a valid e-mail address." };
-  const problem = passwordProblem(body.password);
-  if (problem) return { ok: false, message: problem };
-  const name = cleanName(body.name);
-  if (!name) return { ok: false, message: "Enter your name." };
-  if (body.age_confirmed !== true) return { ok: false, message: "You must confirm that you are of legal age (18+)." };
-  return {
-    ok: true,
-    value: { email, password: body.password as string, name, age_confirmed: true, marketing_opt_in: body.marketing_opt_in === true },
-  };
 }
 
 /** Ticket codes are upper-case base32; tolerate spaces, dashes and lower case from manual entry. */
