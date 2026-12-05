@@ -1,0 +1,114 @@
+# How NEOPAS works as a system: its parts, what each one talks to, and the main flows.
+# Shown under "How the system works" and "The team" on the owner's Development page
+# (tools/devboard.py publish). Change it in the sprint that changes how the parts fit.
+
+components:
+  - id: knowledge
+    name: Knowledge
+    where: knowledge/
+    what: >-
+      The only source of truth for what is sold or listed: one file per venue, event and lead,
+      plus the brand voice and the audience.
+    talks_to: [tools]
+  - id: tools
+    name: Agency tools
+    where: tools/
+    tech: Python
+    what: >-
+      The only way agents touch HubSpot, Stripe and the site: publishing the catalogue, onboarding
+      venues, promo codes, payments, lead scores, flyers, buyer maps and this board. Every write
+      to an outside system is logged in logs/actions.jsonl.
+    talks_to: [site, stripe, hubspot]
+  - id: site
+    name: Website (neopas.com)
+    where: website/
+    tech: Next.js, TypeScript, Postgres
+    what: >-
+      The shop and the server behind everything: pages, accounts, checkout, tickets and their QR
+      codes, passes, the door scanner, the API the app uses, and the owner's Development page.
+    talks_to: [database, stripe, apple, google, hubspot, anthropic]
+  - id: database
+    name: Site database
+    where: website/database/
+    tech: Postgres (Neon online, PGlite on this Mac)
+    what: >-
+      Every account, order, ticket, pass and listing, and the latest development board. The
+      record of what was paid and what is valid at the door.
+  - id: app
+    name: iPhone app
+    where: iphone-app/
+    tech: SwiftUI, iOS 17 or newer
+    what: >-
+      Shows and sells what the site's API gives it; it has no server of its own. It keeps a copy
+      of the person's tickets on the phone, and saved events never leave the phone.
+    talks_to: [site, apple, stripe]
+  - id: stripe
+    name: Stripe (Connect)
+    what: >-
+      Takes the money. Each venue is a connected account that Stripe pays; our commission is the
+      fee kept on each payment. Stripe confirms every payment to the site by webhook.
+    talks_to: [site]
+  - id: hubspot
+    name: HubSpot (Free plan)
+    what: The CRM, with contacts, consent, segments and deals. Sales are copied in from Stripe.
+  - id: apple
+    name: Apple
+    what: Sign in with Apple, Apple Pay, TestFlight and the App Store.
+  - id: google
+    name: Google
+    what: Google sign-in on the website.
+  - id: anthropic
+    name: Anthropic API
+    what: Understands spoken orders for voice buying on the site.
+  - id: agents
+    name: Agents
+    where: .claude/
+    tech: Claude Code
+    what: >-
+      The agency's staff and the development team. They work in this repository, in sprints saved
+      in git, and reach the outside world only through the tools.
+    talks_to: [knowledge, tools, site, app]
+  - id: github
+    name: GitHub
+    what: A private copy of the repository. The folder on this Mac stays the working copy.
+
+flows:
+  - title: Publishing the catalogue
+    steps:
+      - The owner edits a venue or event file in knowledge/; the event-scout writes the leads.
+      - tools/pay.py publish sends venues, events, passes and Discover listings to the site, with the admin token.
+      - The site stores them and refreshes its pages.
+      - The iPhone app reads them from the site's API.
+  - title: Buying a ticket
+    steps:
+      - The buyer signs in (Apple in the app, Apple or Google on the site) and confirms legal age once.
+      - Checkout holds the seats and asks Stripe for a payment to the venue's account, with our commission as the fee.
+      - The buyer pays on Stripe's page, or with Apple Pay in the app.
+      - Stripe's webhook tells the site, which stores the order and issues the tickets.
+      - The QR codes appear on the order page, under My tickets and in the app's Tickets tab. Nothing is e-mailed.
+      - At the door, staff scan the QR code on the site's scanner page, behind the staff PIN.
+  - title: From a lead to a venue on sale
+    steps:
+      - event-scout finds events and records them as leads; complete ones appear as Discover listings, with a link to the official site.
+      - partnerships drafts the proposal and the owner sends it.
+      - Once the agreement is signed, /onboard-club creates the venue's file and its Stripe payout account.
+      - /launch-event publishes the event and starts its campaign with social posts, flyers and the event page.
+  - title: From an idea to a release
+    steps:
+      - An idea or a problem becomes an item on the board (development/board.yml), with its area and what it waits for.
+      - project-manager keeps the order; at most three items are in Next up.
+      - A developer agent (web-dev for the site, ios-dev for the app) builds it in a sprint, with checkpoint commits.
+      - code-reviewer reads the change, and security-reviewer too when it touches accounts, payments or secrets.
+      - qa-tester runs the checks, which are the site's tests and build and the app's build and walk-through.
+      - The end-of-sprint commit closes it; the handbook and the board change in the same sprint.
+      - release-manager prepares a release (version, notes, checks); the owner uploads the app or deploys the site.
+      - tools/devboard.py publish sends the board to the owner's Development page.
+  - title: Sales into the CRM and the reports
+    steps:
+      - tools/sync_payments.py copies paid checkouts from Stripe into HubSpot, as a contact and a deal.
+      - analyst writes the weekly report from sales, attributed by the campaign id on every link.
+
+# Which team each agent in .claude/agents/ belongs to; an agent not named here is shown under Agency.
+teams:
+  Development: [project-manager, web-dev, ios-dev, code-reviewer, security-reviewer, qa-tester, release-manager]
+  Agency: [event-scout, partnerships, catalogue-curator, marketing-director, crm-manager, copywriter, loyalty-manager, flyer-designer, sales-ops, analyst, compliance-guard]

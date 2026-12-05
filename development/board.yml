@@ -1,0 +1,428 @@
+# The development board of NEOPAS: everything being built, planned or waiting, in one place.
+#
+# Who writes it: the project-manager agent (or a session working alone, at the end of its sprint).
+# Who reads it: the owner, on the Development page of the website (/development, owner only, never
+# in the iPhone app). `python3 tools/devboard.py publish` sends this file, system.yml, the sprints
+# from git and the list of agents to that page. `python3 tools/devboard.py check` finds mistakes.
+#
+# Ids are never changed and never reused:
+#   D-nn    something to build or do (the roadmap)
+#   DEP-n   something only the owner can do, that work is waiting on
+#   A-nn    an issue: something found wrong or left over
+#   Mn      a milestone
+# Write facts only, with the date they were checked when they can go stale.
+
+status:
+  stage: Discovery-only launch
+  updated: 2026-12-05
+  summary: >-
+    No venue has signed a reseller agreement yet, so nothing is sold: the site and the app list
+    festivals and clubs worldwide with a link to each official site. The site runs on this Mac
+    only (neopas.com does not answer yet), the app is prepared for its first TestFlight beta, and
+    payments wait for Connect to be enabled on the Stripe account.
+
+# At most three, the most important first. Each id is a roadmap item (D-) or something waiting
+# on the owner (DEP-).
+next_up:
+  - id: DEP-1
+    why: Until Connect is on, no payment can be tried, not even with a test card.
+  - id: D-02
+    why: The app's release build and every Discover link point at neopas.com, which is not online.
+  - id: D-05
+    why: Nothing can be sold or promoted before the first venue signs.
+
+# horizon: now | next | later.   status: not_started | in_progress | blocked | done.
+# size: S (a sprint), M (a few sprints), L (many).   area: payments | site | app | agency | system.
+roadmap:
+  - id: D-01
+    title: Take a test payment from the app to the QR code
+    area: payments
+    horizon: now
+    status: blocked
+    size: S
+    depends_on: [DEP-1]
+    note: >-
+      The site reaches Stripe, but the sample venues have a placeholder payout account, so Stripe
+      answers "No such destination". After Connect: a test payout account (pay.py demo-venue),
+      webhook forwarding (pay.py listen), a purchase with a test card, the QR in the Tickets tab.
+  - id: D-02
+    title: Put the site online at neopas.com
+    area: site
+    horizon: now
+    status: in_progress
+    size: M
+    depends_on: [DEP-2]
+    since: 2026-12-05
+    note: >-
+      Vercel and Neon, steps in website/README.md. Uploads to Vercel already leave out the local
+      database and every .env file. neopas.com did not answer on 2026-12-05.
+  - id: D-03
+    title: First TestFlight beta of the iPhone app
+    area: app
+    horizon: now
+    status: blocked
+    size: S
+    depends_on: [D-02, DEP-3]
+    note: Version 1.0.0 (build 1) is prepared; its release build talks to https://neopas.com.
+  - id: D-04
+    title: Development board on the site and a development team of agents
+    area: system
+    horizon: now
+    status: in_progress
+    size: M
+    who: web-dev, project-manager
+    since: 2026-12-05
+    note: >-
+      This board, tools/devboard.py, the owner-only page /development and the agents that keep
+      development in order (project-manager, ios-dev, code-reviewer, security-reviewer, qa-tester,
+      release-manager).
+  - id: D-05
+    title: Sign the first venue or festival
+    area: agency
+    horizon: now
+    status: not_started
+    size: L
+    depends_on: [DEP-4]
+    note: >-
+      Business addresses of the listed festivals are in Business Contact/business-contacts.txt;
+      /pitch-leads drafts the proposals and the owner sends them.
+  - id: D-06
+    title: Apple Pay in the app
+    area: payments
+    horizon: next
+    status: not_started
+    size: S
+    depends_on: [D-01]
+    note: >-
+      Built on both sides; needs an Apple Merchant ID, Stripe's Apple Pay certificate and the
+      capability in Xcode (iphone-app/README.md, "Apple Pay").
+  - id: D-07
+    title: Marketing opt-in in the account, on the site and in the app
+    area: site
+    horizon: next
+    status: not_started
+    size: S
+    note: >-
+      Neither asks since e-mail ended, so no personal offer may be shown to anyone (handbook
+      rule 5). The buyer alone sets it.
+  - id: D-08
+    title: Personal offers shown in the account
+    area: site
+    horizon: next
+    status: not_started
+    size: M
+    depends_on: [D-07]
+    note: Loyalty offers stay proposals in campaigns/<id>/offers.md until the site can show them.
+  - id: D-09
+    title: Terms and privacy pages
+    area: site
+    horizon: next
+    status: blocked
+    size: S
+    depends_on: [DEP-5]
+    note: /legal/terms and /legal/privacy are draft placeholders with headings only.
+  - id: D-10
+    title: Selling for real (Stripe live mode)
+    area: payments
+    horizon: next
+    status: not_started
+    size: M
+    depends_on: [D-01, D-05, D-09]
+  - id: D-11
+    title: Brand voice and audience on file
+    area: agency
+    horizon: next
+    status: blocked
+    size: S
+    depends_on: [DEP-6]
+    note: knowledge/brand-voice.md and knowledge/audience.md are still the empty templates.
+  - id: D-12
+    title: HubSpot connected
+    area: agency
+    horizon: next
+    status: blocked
+    size: S
+    depends_on: [DEP-7]
+    note: The tools have no HubSpot token yet, so contacts, segments and deals are not kept.
+  - id: D-13
+    title: Links to neopas.com open in the app
+    area: app
+    horizon: next
+    status: not_started
+    size: S
+    depends_on: [D-02]
+    note: The site's Apple app-site-association file is a placeholder without the app's id.
+  - id: D-14
+    title: App Store release
+    area: app
+    horizon: next
+    status: not_started
+    size: M
+    depends_on: [D-03, D-09]
+    note: >-
+      Apple's rules to check first: selling passes outside in-app purchase, and the App Privacy
+      answers in step with the app's privacy manifest.
+  - id: D-15
+    title: Notifications in the app
+    area: app
+    horizon: later
+    status: not_started
+    size: L
+    depends_on: [D-07]
+    note: Needs Apple push on the site and consent; at most two personal messages a week per person.
+  - id: D-16
+    title: Google sign-in in the app
+    area: app
+    horizon: later
+    status: not_started
+    size: S
+  - id: D-17
+    title: Tickets in Apple Wallet
+    area: app
+    horizon: later
+    status: not_started
+    size: M
+    note: Needs a Pass Type ID certificate and passes signed by the site.
+  - id: D-18
+    title: Voice buying in the app
+    area: app
+    horizon: later
+    status: not_started
+    size: M
+    note: The site has it; the app does not.
+  - id: D-19
+    title: Door scanner in the app
+    area: app
+    horizon: later
+    status: not_started
+    size: M
+    note: Staff scan on the website (/scan) today.
+  - id: D-20
+    title: Passes on sale, with venues paid per entry
+    area: payments
+    horizon: later
+    status: not_started
+    size: L
+    depends_on: [D-05, D-10]
+    note: >-
+      Off until a signed venue accepts passes. Paying venues for pass entries is written and
+      tested but called by nothing.
+  - id: D-21
+    title: Refunds and ticket transfers
+    area: site
+    horizon: later
+    status: not_started
+    size: M
+    note: Today a refund is prepared by an agent and done by the owner in Stripe.
+  - id: D-22
+    title: Tickets synced through iCloud
+    area: app
+    horizon: later
+    status: not_started
+    size: S
+    note: Built in, off until an iCloud container exists (it cannot be renamed afterwards).
+  - id: D-23
+    title: Reminder when a festival's early birds open
+    area: app
+    horizon: later
+    status: not_started
+    size: S
+    depends_on: [D-15]
+  - id: D-24
+    title: Search and saved events in the app
+    area: app
+    horizon: now
+    status: done
+    size: S
+    sprint: Sprint-14
+  - id: D-25
+    title: Delete the account inside the app
+    area: app
+    horizon: now
+    status: done
+    size: S
+    sprint: Sprint-07
+  - id: D-26
+    title: Accounts without e-mail (Apple or Google only, QR as the ticket)
+    area: site
+    horizon: now
+    status: done
+    size: M
+    sprint: Sprint-04
+  - id: D-27
+    title: Business contacts of the listed festivals
+    area: agency
+    horizon: now
+    status: done
+    size: S
+    sprint: Sprint-12
+  - id: D-28
+    title: Private copy of the repository on GitHub
+    area: system
+    horizon: now
+    status: done
+    size: S
+    sprint: Sprint-13
+
+# Things only the owner can do. `blocks` lists what waits for each.
+waiting_on_owner:
+  - id: DEP-1
+    title: Enable Connect on the Stripe account (test mode)
+    since: 2026-12-05
+    how: >-
+      Stripe, Connect, Get started. Choose platform or marketplace, Express accounts for the
+      venues, NEOPAS collects the payment and pays the venue. Then fill in the platform profile.
+      Tell an agent when it is done: the rest of the payment setup follows.
+    links:
+      - https://dashboard.stripe.com/test/connect/accounts/overview
+      - https://dashboard.stripe.com/settings/connect/platform-profile
+    blocks: [D-01]
+  - id: DEP-2
+    title: Vercel, Neon and the DNS of neopas.com
+    since: 2026-12-05
+    how: >-
+      Sign in to Vercel and Neon (npx vercel login), set the variables Vercel asks for, and copy
+      Vercel's records into the domain's DNS at Squarespace. Steps in website/README.md,
+      "Deploying to Vercel + Neon".
+    blocks: [D-02]
+  - id: DEP-3
+    title: Upload the first build to TestFlight
+    since: 2026-12-05
+    how: >-
+      In Xcode: Product, Archive, Distribute App, with your Apple Developer account. It needs the
+      app's record in App Store Connect.
+    blocks: [D-03]
+  - id: DEP-4
+    title: Send the proposals to the organisers
+    since: 2026-12-05
+    how: >-
+      /pitch-leads writes the drafts in knowledge/leads/outreach/. You send them from your own
+      mailbox and tell an agent what each organiser answered.
+    blocks: [D-05]
+  - id: DEP-5
+    title: Terms and privacy notice, written with legal advice
+    since: 2026-12-05
+    how: Give the texts to an agent, who puts them on /legal/terms and /legal/privacy.
+    blocks: [D-09]
+  - id: DEP-6
+    title: The brand interview
+    since: 2026-12-05
+    how: Run /setup-brand and answer its questions (promise, tone, words, languages, audience).
+    blocks: [D-11]
+  - id: DEP-7
+    title: HubSpot access token
+    since: 2026-12-05
+    how: >-
+      Create a service key in HubSpot and put it in .env as HUBSPOT_ACCESS_TOKEN (never in the
+      chat). /doctor then says what else is missing.
+    blocks: [D-12]
+  - id: DEP-8
+    title: A passphrase for the Development page on the live site
+    since: 2026-12-05
+    how: >-
+      Choose 12 characters or more and set OWNER_PASSPHRASE among the live site's variables. On
+      this Mac's preview the page opens without one.
+    blocks: []
+
+# `items` are roadmap ids; the page shows how many are done.
+milestones:
+  - id: M1
+    title: Discovery launch
+    exit: neopas.com online with the worldwide listings, and the app in TestFlight talking to it.
+    items: [D-02, D-03]
+  - id: M2
+    title: First ticket sold in test mode
+    exit: A purchase with a test card ends on a QR code in the app, by card and with Apple Pay.
+    items: [D-01, D-06]
+  - id: M3
+    title: First venue on sale for real
+    exit: A signed venue's event is bought with real money and the venue is paid.
+    items: [D-05, D-09, D-10]
+  - id: M4
+    title: App Store release
+    exit: The app is approved and downloadable.
+    items: [D-14]
+  - id: M5
+    title: Bringing buyers back
+    exit: A buyer who opted in sees a personal offer in the account and gets a notification.
+    items: [D-07, D-08, D-15]
+
+# Newest first. `version` of the iPhone app is checked against the Xcode project by the tool.
+releases:
+  - product: iPhone app
+    version: 1.0.0 (1)
+    status: Prepared for the first TestFlight beta
+    date: 2026-12-05
+    notes:
+      - Sign in with Apple only; the ticket is a QR code right after paying
+      - Festivals and clubs worldwide, in the list and on the map
+      - Search and saved events
+      - The account can be deleted inside the app
+  - product: Website
+    version: preview
+    status: Runs on this Mac only; neopas.com is not online yet
+    date: 2026-12-05
+    notes:
+      - No e-mail of any kind; accounts through Apple or Google
+      - Discover listings, early birds, taste profile, passes switched off
+      - Owner-only Development page
+
+# severity: high | medium | low.   status: open | closed.
+issues:
+  - id: A-01
+    title: The agents' allowed commands are out of date
+    severity: medium
+    area: system
+    status: open
+    note: >-
+      .claude/settings.json still allows tools/mail.py, which no longer exists, and does not list
+      scout.py, flyer.py, passes.py or devboard.py. Only the owner changes it.
+  - id: A-02
+    title: An unused e-mail block is left in the limits file
+    severity: low
+    area: agency
+    status: open
+    note: config/guardrails.yml keeps `email:`; only minimum_age in it is read. Owner-only file.
+  - id: A-03
+    title: /refresh-events publishes everything
+    severity: medium
+    area: agency
+    status: open
+    note: It runs the full publish; in this stage the handbook asks for `--only discover passes`.
+  - id: A-04
+    title: The Stripe setup state is neither saved in git nor ignored
+    severity: low
+    area: payments
+    status: open
+    note: config/stripe_state.json holds which venue has which payout account, no keys.
+  - id: A-05
+    title: A listed festival's official link needs a second look
+    severity: medium
+    area: agency
+    status: open
+    note: >-
+      SIAM Songkran's site (siamsongkran.info) calls itself "this preview". It is the public
+      Discover link, so confirm it is the organiser's own site.
+  - id: A-06
+    title: Sprint numbers collide when sessions work at the same time
+    severity: low
+    area: system
+    status: open
+    note: There are two Sprint-11 and three Sprint-12. The board tells them apart by their title.
+
+# Newest first.
+decisions:
+  - date: 2026-12-05
+    decision: The Development page is on the website only, for the owner; nothing of it is in the app.
+  - date: 2026-12-05
+    decision: Events saved in the app stay on the phone and are forgotten when the account is deleted.
+  - date: 2026-12-05
+    decision: The branch is called master, here and on GitHub.
+  - date: 2026-12-05
+    decision: A private copy of the repository is on GitHub; the local folder stays the working copy, and agents push only when the owner asks.
+  - date: 2026-12-05
+    decision: Discovery-only launch. Nothing is sold until a venue signs; passes stay off until a signed venue accepts them.
+  - date: 2026-12-05
+    decision: Pass prices are 199, 359 and 649 euro for 3, 6 and 12 months, and 5000 for life.
+  - date: 2026-12-05
+    decision: No e-mail to customers of any kind. Accounts come from Apple or Google, and the ticket is a QR code in the app and on the site.
