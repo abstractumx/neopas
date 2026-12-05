@@ -56,7 +56,7 @@ Campaigns reach people through social posts (posted by hand), flyers and posters
 
 ## Saving work in sprints (git)
 
-The whole folder is one local git repository, branch `main`, with no remote: commit locally, never push. Every piece of work is a sprint.
+The whole folder is one git repository, branch `main`. This local folder is the working copy and always stays: never delete it, and never replace local work with what is on the remote. A private copy is on GitHub (remote `origin`, https://github.com/abstractumx/neopas, owner's decision 2026-12-05). Commit locally; push with `git push origin main` only when the owner asks, never to another remote, and never make the repository public. Every piece of work is a sprint.
 
 1. **Sprint number**: at the start, one more than the highest `Sprint-NN` in the history (`git log --format=%s | grep -oE '^Sprint-[0-9]+' | sort -t- -k2 -n | tail -1`). Two digits, e.g. `Sprint-07`.
 2. **Checkpoint every 100 lines**: while working, commit every 100 changed lines (insertions + deletions in this sprint's files since the last commit, per `git diff --shortstat -- <paths>`; run `git add -N <new files>` first so new files count). Message: `Sprint-NN-short-description-part-N`, e.g. `Sprint-07-stripe-paymentsheet-part-1`.

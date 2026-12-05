@@ -177,8 +177,9 @@ other than `tokens.css` contains a colour value.
 
 1. Create a Neon project; copy the pooled connection string.
 2. Create a Vercel project for this folder (framework: Next.js, root directory: `website`). The
-   repository has no remote, so deploy from this Mac with the Vercel CLI (`npx vercel link`, then
-   `npx vercel --prod` in `website/`) after `npx vercel login`, or connect a private Git repository.
+   private GitHub copy of the repository is not connected to Vercel, so deploy from this Mac with the
+   Vercel CLI (`npx vercel link`, then `npx vercel --prod` in `website/`) after `npx vercel login`;
+   connecting the GitHub repository to Vercel instead is the owner's decision.
 3. Add the variables from `.env.example` in Vercel, with `DATABASE_URL` set to the Neon string and
    `SITE_URL=https://neopas.com`. `DATABASE_URL` must also be available at build time (the home page
    is prerendered). Never run `npm run seed` against production: the sample venues are made up.
