@@ -104,6 +104,29 @@ final class SmokeTests: XCTestCase {
         app.buttons["Done"].tap()
     }
 
+    /// Apple requires deleting the account inside the app. (A test account has no Apple ID to confirm with.)
+    func testAccountCanBeDeletedInTheApp() throws {
+        launch(signedIn: true, name: "Delete Me")
+        app.tabBars.buttons["Account"].tap()
+        let tasteStep = app.staticTexts["Tell us what you like"]
+        let verified = app.staticTexts["Account verified"]
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline && !tasteStep.exists && !verified.exists { usleep(300_000) }
+        if tasteStep.exists { scrollTo(app.buttons["taste-skip"]).tap() }
+        XCTAssertTrue(verified.waitForExistence(timeout: 20), "The account is not shown. On screen: \(onScreen())")
+
+        scrollTo(app.buttons["delete-account"]).tap()
+        let confirm = app.sheets.buttons["Delete my account"].firstMatch.exists ? app.sheets.buttons["Delete my account"].firstMatch
+            : app.buttons.matching(NSPredicate(format: "label == 'Delete my account' AND identifier != 'delete-account'")).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "No confirmation before deleting. On screen: \(onScreen())")
+        confirm.tap()
+
+        // Deleted and signed out: back to Sign in with Apple, with a word about it.
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Your account is deleted'")).firstMatch.waitForExistence(timeout: 15),
+                      "No confirmation of the deletion. On screen: \(onScreen())")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Apple'")).firstMatch.exists, "Not signed out after deleting.")
+    }
+
     func testMapPinOpensTheEventAndLegendFilters() throws {
         launch()
         app.tabBars.buttons["Map"].tap()

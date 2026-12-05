@@ -53,6 +53,7 @@ export interface ApiContract {
   "POST /api/v1/me/complete": { body: { age_confirmed: true; marketing_opt_in?: boolean }; response: UserDTO };
   "GET /api/v1/me": { response: UserDTO };
   "PATCH /api/v1/me": { body: { name: string }; response: UserDTO };
+  "POST /api/v1/me/delete": { body: { confirm: true; apple_authorization_code?: string }; response: { status: "deleted"; apple_revoked: boolean } };
   "GET /api/v1/me/pass-code": { response: PassCodeDTO };
   /** Saves the optional taste profile. A field left out keeps what is stored. */
   "PUT /api/v1/me/profile": { body: ProfileRequest; response: UserDTO };
@@ -133,6 +134,7 @@ export const API_ROUTES: { readonly [K in ApiRoute]: ApiRouteInfo } = {
   "POST /api/v1/me/complete": { auth: "session", status: 200, envelope: "data" },
   "GET /api/v1/me": { auth: "session", status: 200, envelope: "data" },
   "PATCH /api/v1/me": { auth: "session", status: 200, envelope: "data" },
+  "POST /api/v1/me/delete": { auth: "session", status: 200, envelope: "data" },
   "GET /api/v1/me/pass-code": { auth: "buyer", status: 200, envelope: "data" },
   "PUT /api/v1/me/profile": { auth: "session", status: 200, envelope: "data" },
   "GET /api/v1/me/recommendations": { auth: "session", status: 200, envelope: "data" },

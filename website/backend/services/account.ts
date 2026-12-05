@@ -4,7 +4,7 @@ import type { Db } from "../db";
 import { AppError, badRequest } from "../errors";
 import { nightDay } from "@shared/time";
 import type { MyOrderDTO, UserDTO } from "@shared/types";
-import { cleanName } from "@shared/validation";
+import { cleanName, isPlainObject } from "@shared/validation";
 import { toUser, type CrmDeps } from "./auth";
 import { rateLimit } from "./ratelimit";
 
@@ -54,6 +54,39 @@ export async function deleteAccount(db: Db, user: UserDTO, input: { confirm?: un
   } catch (err) {
     console.error(`[account] CRM opt-out after deleting ${user.id} failed: ${err instanceof Error ? err.message : err}`);
   }
+}
+
+export interface AppDeleteDeps extends AccountDeps {
+  /** Revokes the Apple authorization behind an app's fresh code if it belongs to `subject`; true once Apple confirmed. */
+  revokeApple?: (code: string, subject: string) => Promise<boolean>;
+}
+
+/**
+ * Account deletion from the app (`POST /api/v1/me/delete`). For an account linked to Sign in with
+ * Apple, the app sends a fresh authorization code and Apple's tokens are revoked first, as Apple
+ * asks. The account is deleted even if that fails: `apple_revoked: false` tells the app to point
+ * the person to Settings, where they can remove NEOPAS from Sign in with Apple themselves.
+ */
+export async function deleteFromApp(db: Db, user: UserDTO, body: unknown, deps: AppDeleteDeps): Promise<{ status: "deleted"; apple_revoked: boolean }> {
+  if (!isPlainObject(body)) throw badRequest("Body must be a JSON object.");
+  const code = body.apple_authorization_code;
+  if (code !== undefined && code !== null && (typeof code !== "string" || code.length < 1 || code.length > 2000)) {
+    throw badRequest("'apple_authorization_code' must be the code Apple gave the app.");
+  }
+  if (body.confirm !== true) throw badRequest("Confirm that you want to delete your account.", "confirmation_required");
+  let revoked = false;
+  if (typeof code === "string" && deps.revokeApple) {
+    const subject = (await db.query<{ subject: string }>("SELECT subject FROM identities WHERE user_id = $1 AND provider = 'apple'", [user.id]))[0]?.subject;
+    if (subject) {
+      try {
+        revoked = await deps.revokeApple(code, subject);
+      } catch (err) {
+        console.error(`[account] Apple revocation for ${user.id} failed: ${err instanceof Error ? err.message : err}`);
+      }
+    }
+  }
+  await deleteAccount(db, user, { confirm: true }, deps);
+  return { status: "deleted", apple_revoked: revoked };
 }
 
 /** The caller's orders, newest first. Scoped by user id in SQL: never takes an id from the request. */

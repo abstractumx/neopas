@@ -1,7 +1,9 @@
 # Global passes: one payment, entry to events at venues that accept passes, for 3, 6 or 12 months,
 # or for life. Passes are NOT sold until enabled is true and every plan has a price. The owner edits this file.
 # Prices set by the owner on 2026-12-05.
-enabled: true
+# Off for the discovery-only launch (owner's decision, 2026-12-05): no venue accepts passes yet.
+# Turn back on once at least one venue with a reseller agreement has pass_accepted: true.
+enabled: false
 currency: eur
 
 plans:

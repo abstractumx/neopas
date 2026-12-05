@@ -123,6 +123,23 @@ final class AppSession {
     }
     #endif
 
+    /// True when this phone signed in with Apple: deleting the account then asks Apple to confirm.
+    var signedInWithApple: Bool { UserDefaults.standard.string(forKey: Self.appleUserKey) != nil }
+
+    /// Deletes the account on the site (with Apple's tokens revoked when `appleCode` is given), forgets
+    /// what this phone kept for it and signs out. True when Apple confirmed the revocation.
+    func deleteAccount(appleCode: String?) async throws -> Bool {
+        struct Body: Encodable { let confirm: Bool; let appleAuthorizationCode: String? }
+        struct Deleted: Decodable { let status: String; let appleRevoked: Bool }
+        let deleted: Deleted = try await api.post("/api/v1/me/delete", body: Body(confirm: true, appleAuthorizationCode: appleCode))
+        if let id = user?.id {
+            LocalStore.shared.save([MyOrder](), for: id)
+            LocalStore.shared.save(nil as MyPass?, for: id)
+        }
+        store(nil)
+        return deleted.appleRevoked
+    }
+
     func signOut() async {
         let _: Status? = try? await api.post("/api/v1/auth/logout")
         store(nil)

@@ -392,6 +392,21 @@ with Apple did not share one (Apple shares it only on the first authorisation; t
 it if Apple sends it on a later sign-in to an account that has none). Error: `invalid_request` (400)
 for an empty name.
 
+### POST /api/v1/me/delete
+
+*Session.* The app's "Delete my account" (Apple requires it inside the app). Body
+`{ "confirm": true, "apple_authorization_code"?: "…" }` → `{"data": { "status": "deleted", "apple_revoked": boolean }}`.
+For an account that uses Sign in with Apple, the app first asks Apple for a fresh authorization
+(the person confirms once more) and sends its `authorizationCode`: the site exchanges it and
+revokes Apple's tokens, so NEOPAS leaves the person's "Sign in with Apple" list. This needs the
+Sign in with Apple key on the site (`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`) and
+`APPLE_APP_BUNDLE_ID`; the code must belong to the Apple account linked to this NEOPAS account.
+The account is deleted even if Apple refuses or the key is missing: then `apple_revoked` is false
+and the app tells the person they can remove NEOPAS in Settings › Apple ID › Sign in with Apple.
+Sessions, identities and the profile are deleted; orders stay for the venues' records without
+name or e-mail, so the tickets no longer show in the app. Errors: `confirmation_required` (400)
+without `"confirm": true`, `invalid_request` (400) for a malformed code, `rate_limited` (429).
+
 ### GET /api/v1/me/pass-code
 
 *Buyer (confirmed e-mail, legal age).* The account's personal live pass QR:

@@ -22,6 +22,7 @@ struct AccountView: View {
     @State private var newName = ""
     @State private var editingName = false
     @State private var showPassQR = false
+    @State private var confirmDelete = false
     /// The account that chose "Not now" on the taste questions, so they are not asked again on this phone.
     @AppStorage("tasteSkippedBy") private var tasteSkippedBy = ""
     @AppStorage(APIClient.serverKey) private var server = ""
@@ -211,11 +212,22 @@ struct AccountView: View {
             }
         }
         Section {
-            Button { open("/account") } label: { Label("Manage my account on the website", systemImage: "safari") }
-        } footer: {
-            Text("Your orders, or deleting your account.")
+            Button { open("/account") } label: { Label("My account on the website", systemImage: "safari") }
         }
         Section { signOutButton }
+        Section {
+            Button(role: .destructive) { confirmDelete = true } label: { Label("Delete my account", systemImage: "trash") }
+                .disabled(busy)
+                .accessibilityIdentifier("delete-account")
+        } footer: {
+            Text("Deletes your account, your name and your taste answers. Tickets you bought stay valid at the door but no longer appear in the app, and a pass ends with the account.")
+        }
+        .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete my account", role: .destructive) { Task { await deleteAccount() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This cannot be undone. Save the QR codes of tickets for upcoming events first: they keep working at the door.")
+        }
     }
 
     private var signOutButton: some View {
@@ -242,6 +254,34 @@ struct AccountView: View {
 
     private func open(_ path: String) {
         page = WebPage(url: APIClient.baseURL.appendingPathComponent(path))
+    }
+
+    /// With Sign in with Apple, Apple confirms first, so the site can revoke the app's Apple tokens.
+    private func deleteAccount() async {
+        busy = true
+        error = nil
+        notice = nil
+        defer { busy = false }
+        var code: String?
+        if session.signedInWithApple {
+            do {
+                code = try await AppleReauthorization().authorizationCode()
+            } catch let failure as ASAuthorizationError where failure.code == .canceled {
+                notice = "Your account was not deleted."
+                return
+            } catch {
+                self.error = "Apple could not confirm. Your account was not deleted; please try again."
+                return
+            }
+        }
+        do {
+            let revoked = try await session.deleteAccount(appleCode: code)
+            notice = code != nil && !revoked
+                ? "Your account is deleted. To also remove NEOPAS from your Apple ID, open Settings, tap your name, then Sign in with Apple."
+                : "Your account is deleted."
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     private func saveName() async {
