@@ -213,7 +213,7 @@ table.t tr:last-child td { border-bottom: 0; }
   display: grid;
   grid-template-columns: 13mm 1fr 27mm;
   column-gap: 4mm;
-  padding: 4.2mm 0 3.6mm;
+  padding: 3.3mm 0 2.6mm;
   border-top: var(--hair) solid var(--line);
 }
 .step:first-child { border-top-color: var(--ink); }
@@ -232,7 +232,7 @@ table.t tr:last-child td { border-bottom: 0; }
   color: var(--accent-deep);
   margin-bottom: 1mm;
 }
-.flow b { display: block; font-size: 10.2pt; font-weight: 600; margin-bottom: 0.8mm; }
+.flow b { display: block; font-size: 10pt; font-weight: 600; margin-bottom: 0.8mm; }
 .flow span { display: block; font-size: 8.2pt; line-height: 1.4; color: var(--muted); }
 
 /* ---- screens: iPhone and browser frames ---- */
@@ -293,11 +293,11 @@ table.t tr:last-child td { border-bottom: 0; }
   margin: 0 0 7mm;
 }
 .cover__sub { font-size: 13pt; line-height: 1.42; font-weight: 300; color: var(--night-muted); max-width: 128mm; margin: 0; }
-.cover__phones { position: absolute; left: 17mm; right: 17mm; bottom: -34mm; display: flex; justify-content: space-between; align-items: flex-end; }
-.cover__phones .phone { width: 54mm; }
-.cover__phones .phone:nth-child(2) { margin-bottom: 14mm; }
-.cover__phones .phone__frame { border-radius: 9mm; padding: 1.4mm; box-shadow: 0 0 0 0.3mm #333; }
-.cover__phones .phone__frame img { border-radius: 7.7mm; }
+/* Cover phones stand on the bottom edge. They are backgrounds in fixed-height frames, not <img>:
+   Chrome's PDF printer drops an image that crosses the page edge. */
+.cover__phones { position: absolute; left: 17mm; right: 17mm; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; }
+.cphone { width: 54mm; background: #000; border-radius: 9mm 9mm 0 0; padding: 1.4mm 1.4mm 0; box-shadow: 0 0 0 0.3mm #3a3a3a; }
+.cphone > div { height: 100%; border-radius: 7.7mm 7.7mm 0 0; background-size: 100% auto; background-position: top center; background-repeat: no-repeat; }
 .cover__foot {
   position: absolute;
   left: 17mm;
@@ -331,3 +331,7 @@ table.t tr:last-child td { border-bottom: 0; }
 .kpis--wide .kpi b { font-size: 31pt; }
 .kpis--wide .kpi span { font-size: 8.6pt; max-width: 74mm; }
 sup { font-size: 0.7em; line-height: 0; }
+
+/* closing page: the invitation */
+.next { font-size: 13.5pt; line-height: 1.38; font-weight: 300; max-width: 150mm; margin: 0; }
+table.t--kv td:first-child { white-space: nowrap; padding-right: 6mm; }

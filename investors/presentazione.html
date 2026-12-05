@@ -18,9 +18,9 @@
   <h1>Biglietti e pass per club e festival, ovunque.</h1>
   <p class="cover__sub">Un sito e un'app iPhone già costruiti. Qui trovate cosa fanno, come guadagnano e cosa serve per metterli in vendita.</p>
   <div class="cover__phones">
-    <figure class="phone"><div class="phone__frame"><img src="img/app-evento.jpg" alt="Pagina di un evento nell'app"></div></figure>
-    <figure class="phone"><div class="phone__frame"><img src="img/app-eventi.jpg" alt="Elenco degli eventi nell'app"></div></figure>
-    <figure class="phone"><div class="phone__frame"><img src="img/app-mappa.jpg" alt="Mappa nell'app"></div></figure>
+    <div class="cphone" style="height:90mm"><div style="background-image:url(img/app-evento.jpg)"></div></div>
+    <div class="cphone" style="height:105mm"><div style="background-image:url(img/app-eventi.jpg)"></div></div>
+    <div class="cphone" style="height:90mm"><div style="background-image:url(img/app-mappa.jpg)"></div></div>
   </div>
   <div class="cover__foot"><span>neopas.com</span><span>Documento riservato</span></div>
 </section>
@@ -30,7 +30,7 @@
   <header class="top"><span class="brand">NEOPAS</span><span>In sintesi</span></header>
   <div class="body">
     <p class="eyebrow">In sintesi</p>
-    <h1>Il prodotto è costruito. Il prossimo passo è il primo locale.</h1>
+    <h1>Il prodotto è costruito.<br>Il prossimo passo è il primo locale.</h1>
     <p class="lead">NEOPAS vende biglietti e pass per le serate nei club e per i festival, per conto di chi li organizza, e trattiene una commissione su ogni vendita. Chi compra ha un solo account e un codice QR nell'app. Chi organizza incassa direttamente sul proprio conto.</p>
 
     <div class="kpis gap-l">
@@ -74,7 +74,7 @@
       <h3>Come funziona, in quattro passaggi</h3>
       <div class="flow flow--night">
         <div><small>01</small><b>Il locale firma</b><span>Un accordo di rivendita: NEOPAS vende i suoi biglietti e li promuove.</span></div>
-        <div><small>02</small><b>L'evento va in vendita</b><span>Sul sito e nell'app, con prezzi e posti decisi dal locale.</span></div>
+        <div><small>02</small><b>Evento in vendita</b><span>Sul sito e nell'app, con prezzi e posti decisi dal locale.</span></div>
         <div><small>03</small><b>Il cliente paga</b><span>Con carta o Apple Pay. Riceve subito il codice QR.</span></div>
         <div><small>04</small><b>Il locale incassa</b><span>Il pagamento arriva sul suo conto; NEOPAS trattiene la commissione.</span></div>
       </div>
@@ -115,7 +115,7 @@
       <div class="cols cols--3">
         <div>
           <h2>Un account, un QR</h2>
-          <p class="muted">Si entra con Apple o Google e si paga in pochi tocchi. Il biglietto è un codice QR nell'app: nessuna password, nessuna e-mail da ritrovare.</p>
+          <p class="muted">Si entra con Apple o Google e si paga in pochi tocchi. Il biglietto è un codice QR nell'app: nessuna password, nessuna e&#8209;mail da ritrovare.</p>
         </div>
         <div>
           <h2>Un pass per più locali</h2>
@@ -153,14 +153,14 @@
       <figure class="phone"><div class="phone__frame"><img src="img/app-acquisto.jpg" alt=""></div>
         <figcaption><b>Acquisto</b>Apple Pay o carta. L'app non vede mai i dati della carta.</figcaption></figure>
       <figure class="phone"><div class="phone__frame"><img src="img/app-mappa.jpg" alt=""></div>
-        <figcaption><b>Mappa</b>I locali in vendita e i festival nel mondo.</figcaption></figure>
+        <figcaption><b>Mappa</b>Locali in vendita e festival nel mondo, questi ultimi solo informativi.</figcaption></figure>
     </div>
 
     <div class="cols cols--2">
       <div class="block">
         <h3>Comprare</h3>
         <ul class="list">
-          <li><strong>Niente password.</strong> Si entra con Apple nell'app, con Apple o Google sul sito.</li>
+          <li><strong>Pochi tocchi per pagare.</strong> Apple Pay, oppure carta sulla pagina sicura di Stripe.</li>
           <li><strong>Il biglietto è un codice QR</strong>, nell'app e sul sito, leggibile anche senza connessione.</li>
           <li><strong>Acquisto a voce</strong> sul sito: «due biglietti per sabato al Club Meridian». L'AI propone, il server verifica, il cliente conferma e paga.</li>
         </ul>
@@ -175,7 +175,16 @@
       </div>
     </div>
 
-    <p class="note push">Schermate reali dell'app iPhone, versione 1.0.0, riprese nel simulatore. Locali, eventi e prezzi mostrati sono dati dimostrativi inventati. L'interfaccia oggi è in inglese.</p>
+    <div class="panel push" style="margin-top:8mm">
+      <h3>Tre scelte nette</h3>
+      <div class="flow">
+        <div><b>Nessuna password</b><span>Si entra con Apple nell'app, con Apple o Google sul sito.</span></div>
+        <div><b>Nessuna e&#8209;mail</b><span>Né conferme né newsletter: biglietti e pass vivono nell'account.</span></div>
+        <div><b>Solo maggiorenni</b><span>L'età si conferma una volta, prima del primo acquisto.</span></div>
+      </div>
+    </div>
+
+    <p class="note" style="margin-top:5mm">Schermate reali dell'app iPhone, versione 1.0.0, riprese nel simulatore. Locali, eventi e prezzi mostrati sono dati dimostrativi inventati. L'interfaccia oggi è in inglese.</p>
   </div>
   <footer class="foot"><span>NEOPAS · Presentazione per investitori · Dicembre 2026</span><span>4 / 10</span></footer>
 </section>
@@ -224,7 +233,7 @@
           </ul>
         </div>
         <div>
-          <h3>I limiti che non possono superare</h3>
+          <h3>Le regole che seguono</h3>
           <ul class="list list--tight">
             <li>I fatti vengono solo dalla scheda del locale: niente line-up, prezzi o «ultimi posti» inventati</li>
             <li>Si promuove solo chi ha firmato un accordo</li>
@@ -293,11 +302,11 @@
         <div>
           <h2>Un pass da 12 mesi</h2>
           <table class="t t--night">
-            <tr><td>Incasso</td><td class="n">54 € al mese</td></tr>
-            <tr><td>Serate da 20 €: costo per ingresso</td><td class="n">12 €</td></tr>
-            <tr><td>All'uso massimo, 4 ingressi</td><td class="n">48 € al mese</td></tr>
-            <tr><td><strong>Margine all'uso massimo</strong></td><td class="n"><strong>6 € al mese</strong></td></tr>
-            <tr><td>Serate da 25 €: pareggio</td><td class="n">3,6 ingressi al mese</td></tr>
+            <tr><td>Incasso al mese</td><td class="n">54 €</td></tr>
+            <tr><td>Costo per ingresso, serata da 20 €</td><td class="n">12 €</td></tr>
+            <tr><td>Costo al mese all'uso massimo, 4 ingressi</td><td class="n">48 €</td></tr>
+            <tr><td><strong>Margine al mese all'uso massimo</strong></td><td class="n"><strong>6 €</strong></td></tr>
+            <tr><td>Pareggio con serate da 25 €</td><td class="n">3,6 ingressi</td></tr>
           </table>
         </div>
       </div>
@@ -432,9 +441,9 @@
   <div class="body">
     <p class="eyebrow">Dal prototipo al lancio</p>
     <h1>Quattro passi per arrivare al primo biglietto venduto.</h1>
-    <p class="lead">Il lavoro tecnico che resta è contenuto. Il passo che decide i tempi è commerciale: il primo accordo firmato.</p>
+    <p class="lead" style="margin-bottom:6mm">Il lavoro tecnico che resta è contenuto. Il passo che decide i tempi è commerciale: il primo accordo firmato.</p>
 
-    <div class="steps gap-m">
+    <div class="steps gap-s">
       <div class="step">
         <div class="step__n">1</div>
         <div>
@@ -480,7 +489,7 @@
         <div><small>02</small><b>Un evento è in vendita</b><span>sul sito e nell'app, con la sua campagna.</span></div>
         <div><small>03</small><b>Un biglietto è entrato</b><span>pagato da un cliente vero e letto all'ingresso.</span></div>
       </div>
-      <p class="muted" style="margin:5mm 0 0">Da quel momento ogni nuovo locale ripete un percorso già provato.</p>
+      <p class="muted" style="margin:3.5mm 0 0">Da quel momento ogni nuovo locale ripete un percorso già provato.</p>
     </div>
   </div>
   <footer class="foot"><span>NEOPAS · Presentazione per investitori · Dicembre 2026</span><span>9 / 10</span></footer>
@@ -496,7 +505,7 @@
     <div class="cols cols--wide-left gap-l">
       <div class="block">
         <h3>A cosa serve il capitale</h3>
-        <table class="t">
+        <table class="t t--kv">
           <tr><td><strong>Sviluppo commerciale</strong></td><td>Incontrare e firmare i primi club e festival.</td></tr>
           <tr><td><strong>Messa in regola</strong></td><td>Termini, privacy, contratti di rivendita, assetto societario e fiscale.</td></tr>
           <tr><td><strong>Prodotto</strong></td><td>Rimborsi, pagamenti dei pass ai locali, notifiche, Android.</td></tr>
@@ -522,6 +531,11 @@
         <tr><td>Il margine dei pass dipende da quanto vengono usati.</td><td>I pass restano spenti fino ai primi dati reali. Tetto di 4 eventi al mese; il locale è pagato solo per gli ingressi effettivi.</td></tr>
         <tr><td>Dipendiamo da Stripe e da Apple.</td><td>Usiamo i loro percorsi standard. Il sito vende anche senza l'app; le regole Apple sui pass si verificano prima di attivarli.</td></tr>
       </table>
+    </div>
+
+    <div class="block">
+      <h3>Il prossimo passo</h3>
+      <p class="next">Una dimostrazione dal vivo: mezz'ora per vedere l'app, il sito e l'agenzia al lavoro, e per discutere il piano.</p>
     </div>
 
     <div class="push">
