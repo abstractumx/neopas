@@ -122,7 +122,7 @@ ul.list li::before {
   left: 0;
   top: 0.68em;
   width: 2.2mm;
-  height: var(--hair);
+  height: 0.3mm;
   background: var(--accent-deep);
 }
 ul.list--tight li { margin-bottom: 1.2mm; }
@@ -277,7 +277,7 @@ table.t tr:last-child td { border-bottom: 0; }
 .cover { padding: 17mm 17mm 0; }
 .cover__brand { font-size: 10.5pt; letter-spacing: 0.46em; font-weight: 500; }
 .cover__kicker {
-  margin: 30mm 0 6mm;
+  margin: 38mm 0 6mm;
   font-size: 7.6pt;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -296,20 +296,20 @@ table.t tr:last-child td { border-bottom: 0; }
 /* Cover phones stand on the bottom edge. They are backgrounds in fixed-height frames, not <img>:
    Chrome's PDF printer drops an image that crosses the page edge. */
 .cover__phones { position: absolute; left: 17mm; right: 17mm; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; }
-.cphone { width: 54mm; background: #000; border-radius: 9mm 9mm 0 0; padding: 1.4mm 1.4mm 0; box-shadow: 0 0 0 0.3mm #3a3a3a; }
+.cphone { width: 56mm; background: #000; border-radius: 9mm 9mm 0 0; padding: 1.4mm 1.4mm 0; box-shadow: 0 0 0 0.3mm #3a3a3a; }
 .cphone > div { height: 100%; border-radius: 7.7mm 7.7mm 0 0; background-size: 100% auto; background-position: top center; background-repeat: no-repeat; }
 .cover__foot {
   position: absolute;
-  left: 17mm;
-  right: 17mm;
+  left: 0;
+  right: 0;
   bottom: 0;
-  padding: 16mm 0 8.5mm;
+  padding: 30mm 17mm 8.5mm;
   display: flex;
   justify-content: space-between;
   font-size: 6.8pt;
   letter-spacing: 0.05em;
   color: var(--night-muted);
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 62%);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 68%);
 }
 
 .ask { font-size: 20pt; line-height: 1.2; font-weight: 300; letter-spacing: -0.012em; max-width: 165mm; margin: 0 0 8mm; }

@@ -13,6 +13,7 @@ Discovery-only launch: no venue has signed a reseller agreement yet, so nothing 
 - Putting the site online at neopas.com (Vercel + Neon) is in progress: steps in `website/README.md`, "Deploying to Vercel + Neon".
 - The iPhone app is version 1.0.0 (build 1), prepared for the first TestFlight beta. Its Release build talks to https://neopas.com; sign-in is with Apple only, and the account can be deleted inside the app.
 - There are no campaigns yet (`campaigns/` is empty): with no signed venue there is nothing we may promote (rule 4).
+- The presentation for investors is in `investors/` (Italian, 10 A4 pages). It leaves out the amount to raise and the owner's name and contact details: the owner adds them.
 
 ## How the pieces fit
 
@@ -33,6 +34,7 @@ Discovery-only launch: no venue has signed a reseller agreement yet, so nothing 
 | Social posts | `campaigns/<id>/social/` | written by agents, posted by hand by the owner |
 | Flyers and posters (print and social) | `campaigns/<id>/flyers/` | `tools/flyer.py` |
 | Loyalty offers for past buyers (shown in their account on the site and in the app, never by e-mail) | `campaigns/<id>/offers.md` | personal coupons and account offers: not yet. The site cannot show offers in the account, and neither the site nor the app has asked for marketing opt-in since e-mail ended, so offers stay proposals |
+| Presentation for investors (Italian, 10 A4 pages; figures as of the date on its last page) | `investors/NEOPAS-presentazione-investitori.pdf`; source in `investors/presentazione.html` and `.css`, screenshots in `investors/img/` (sample data only) | `investors/build.sh` prints it with Chrome. It names no unsigned festival (rule 4) and states no amount to raise: the owner adds that |
 | Every write to an outside system | `logs/actions.jsonl` | written by the tools |
 | Limits | `config/guardrails.yml` (its `email:` block is a leftover; only `minimum_age` in it is still read) | owner only |
 
