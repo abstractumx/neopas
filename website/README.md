@@ -42,10 +42,11 @@ missing variable; nothing fails at build or start-up.
 | `SITE_URL` | Public base URL (Stripe and sign-in return URLs). |
 | `ADMIN_TOKEN` | Bearer token for `POST /api/admin/sync` (`SITE_ADMIN_TOKEN` in the Python tools). |
 | `STAFF_PIN` | PIN for `/scan`. |
+| `OWNER_PASSPHRASE` | Passphrase for `/development`, the owner's internal page: at least 12 characters, generated (`openssl rand -base64 18`), not the staff PIN or the admin token. Unset or shorter = the page says it is not set up, on a development server too. See Development board. |
 | `UNSUBSCRIBE_SECRET` | HMAC key for unsubscribe links (in e-mails sent before e-mail stopped; they keep working). |
 | `HUBSPOT_ACCESS_TOKEN` | Unsubscribe and account deletion set `agency_opt_in=false`. Nothing else is sent to HubSpot. |
 | `PASS_CANCEL_HOURS` | Hours before doors until which a pass reservation can be cancelled. Default 24. |
-| `AUTH_SECRET` | 32+ random characters. Signs the OAuth round-trip cookie and the browse-gate pass. Needed in production for Google / Apple sign-in and the gate. |
+| `AUTH_SECRET` | 32+ random characters. Signs the OAuth round-trip cookie, the browse-gate pass and the owner's session on `/development`. Needed in production for Google / Apple sign-in, the gate and `/development`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Unset = button hidden. Redirect URI `{SITE_URL}/api/auth/oauth/google/callback`. |
 | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Sign in with Apple (Services ID, team, key id, `.p8` content). Unset = button hidden. Return URL `{SITE_URL}/api/auth/oauth/apple/callback`. |
 | `REQUIRE_LOGIN_TO_BROWSE` | `true` = everything except sign-in, sign-up and legal pages needs an account. Default `false`. |
@@ -60,11 +61,14 @@ app/                 the address book (required by Next.js): one file per page a
   api/               -> hands the request to backend/ and answers
   <pages>            -> ask backend/ for data and render it with frontend/
 frontend/            everything that renders
-  components/        one folder per subject: account, events, checkout, passes, map, door, layout
+  components/        one folder per subject: account, events, checkout, passes, map, door, layout,
+                     development (the owner's page)
   hooks/             client hooks: useSpeech, useQrScanner, useSignedIn, useAccount, useSalePhase,
                      useEarlyBirds, useRecommendations
   styles/            tokens.css (every colour, size, space, timing) + one stylesheet per area
-  messages.ts        every UI string (English; add a language by adding an object)
+  messages.ts        every UI string (English; add a language by adding an object); all of it
+                     reaches the browser, so the owner's page keeps its labels apart in
+  messages.development.ts   (imported by app/development and components/development only)
   api.ts             callApi(): the only way the browser talks to the back end
 backend/             everything that runs only on the server
   access.ts          THE access policy: who may browse, who may buy (one config point)
@@ -75,7 +79,8 @@ backend/             everything that runs only on the server
                      auth (sessions, Apple / Google sign-in, development sign-in), account (name, age, tickets, deletion),
                      passes, pass-reservations, pass-entries, discover (information-only listings),
                      early-birds (the early-bird list), profile (taste profile, recommendations),
-                     audience (the public "crowd" of an event)
+                     audience (the public "crowd" of an event),
+                     devboard (the owner's Development page: the published snapshot and the passphrase gate)
   integrations/      stripe, hubspot, anthropic, oauth, apple-native (the only code that calls third parties)
 database/            the data
   migrations/        SQL, numbered, applied automatically on first database use
@@ -126,13 +131,13 @@ browser calls the back end other than through `callApi`.
 
 ## Database
 
-PostgreSQL, 19 tables: 17 in the four groups below plus two technical ones (`rate_limits`, `schema_migrations`). Full reference with the relationship diagram:
+PostgreSQL, 21 tables: 18 in the four groups below plus three technical ones (`rate_limits`, `schema_migrations`, and `dev_board` for the owner's Development page). Full reference with the relationship diagram:
 [database/SCHEMA.md](database/SCHEMA.md).
 
 | Group | Tables | Holds |
 |---|---|---|
 | People | `users`, `identities`, `sessions`, `auth_tokens`, `early_bird_signups` | everyone registered (with the optional taste profile), their Google/Apple links, sign-ins, consent, early-bird lists |
-| Catalogue | `clubs`, `events`, `ticket_types`, `discover_listings` | what is on sale and what is listed for information |
+| Catalogue | `clubs`, `events`, `ticket_types`, `discover_listings`, `media` | what is on sale, what is listed for information, and the poster pictures |
 | Purchases | `orders`, `tickets`, `checkout_holds` | every purchase, every ticket (QR) and whether it was used |
 | Passes | `pass_plans`, `pass_config`, `passes`, `pass_reservations`, `pass_entries` | passes on offer, passes bought, entries reserved and scanned |
 
@@ -325,7 +330,8 @@ Who may do what is decided in one file, `backend/access.ts`:
 - **Browsing is public** (and stays statically cached). Set `REQUIRE_LOGIN_TO_BROWSE=true`
   and `proxy.ts` sends everyone without a signed pass to `/login` (API calls get 401),
   except the paths listed in `ACCESS.alwaysPublic` (sign-in, sign-up, `/legal`, unsubscribe,
-  the Stripe webhook, admin sync, the staff scanner with its own PIN).
+  the Stripe webhook, admin sync, the staff scanner with its own PIN, the owner's Development
+  page with its own passphrase).
 - **Buying needs an account** with a verified e-mail (Apple and Google provide one) and a
   confirmed legal age (`ACCESS.buying`). `/api/checkout` and `/api/v1/checkout` answer 401 `auth_required`
   otherwise. Signed out, nothing looks purchasable: the event page lists ticket types and
@@ -374,6 +380,57 @@ How accounts work:
   books; issued tickets still scan).
 - The header's "Sign in / Account" link is a small client component reading a non-secret
   `signed_in` cookie, so public pages do not become per-user.
+
+## Development board
+
+`/development` is the owner's internal page: what is waiting on them, what is next, the roadmap,
+releases, milestones, finished sprints, open issues, decisions, how the system works and the team
+of agents. It exists on the website only: no page links to it, nothing under `/api/v1` carries it,
+the iPhone app knows nothing about it, and it tells search engines not to index or follow it.
+
+- **Content**: nothing is typed on the site. The agency tools build one JSON snapshot from the
+  repository and git and publish it with `python3 tools/devboard.py publish`
+  (`POST /api/admin/devboard`, see `docs/api.md`). The site keeps only the latest one, whole, in
+  the one-row table `dev_board`. Its shape is `DevBoardSnapshot` in `shared/types.ts`. Before the
+  first publish the page says so and names the command.
+- **Gate** (`backend/services/devboard.ts`, modelled on the door scanner's PIN): `OWNER_PASSPHRASE`,
+  at least 12 characters, is the only thing that opens the page (not the staff PIN, not the admin
+  token). The form posts to `/api/development/login`: 10 attempts per 15 minutes per address,
+  constant-time comparison, then an `httpOnly`, `SameSite=Strict` cookie (`Secure` with the
+  `__Host-` prefix in production) holding a token valid 12 hours. "Sign out"
+  (`/api/development/logout`) makes that browser forget the cookie.
+- **The cookie** is `<expiry>.<signature>`, the signature being an HMAC-SHA256 keyed with the
+  site's server key (`authSecret()` in `backend/access.ts`: `AUTH_SECRET`, or a random key per
+  process on a development server) over `owner-session:<expiry>:<passphrase>`. The key only
+  signs: it opens nothing, and a cookie that leaks cannot be used to guess the passphrase without
+  the key. Changing the passphrase or `AUTH_SECRET` ends every session; on a development server
+  without `AUTH_SECRET` so does restarting it.
+- **Not set up**: there is no way in without a passphrase, anywhere. With `OWNER_PASSPHRASE` unset
+  or shorter than 12 characters, or in production without an `AUTH_SECRET` of 32+ characters, the
+  page shows one line, "This page is not set up.", and nothing of the snapshot, and sign-in
+  answers `?error=not_configured`. A development server is no exception (it listens on the whole
+  local network). The visitor is not told what is missing: the server log is, on every such
+  request, in a line starting `[config] /development is not set up:` that names the variable.
+  To set it up:
+  1. Generate a passphrase, do not invent one: `openssl rand -base64 18`.
+  2. On this Mac the owner puts it in `website/.env.local` as `OWNER_PASSPHRASE=...` (agents do
+     not read or write that file) and reloads the page, restarting `npm run dev` if it still says
+     "not set up"; on Vercel it goes in the project's environment variables, next to
+     `AUTH_SECRET`, followed by a redeploy.
+  3. Keep it in a password manager. It is asked again every 12 hours.
+- **What is shown**: the sections present in the snapshot, in a fixed order, with an index at the
+  top. Every text in the snapshot is written by agents and printed as plain text, never as HTML;
+  only the `https://` entries of a `links` list become links (new tab, `rel="noopener noreferrer"`).
+  Unknown fields are ignored. An entry without a required field of the agreed shape is left out,
+  and both the page and the publish answer (`skipped`) say how many were.
+- **Order**: Next up shows its first three; the roadmap is grouped Now, Next, Later with done
+  items last in each; issues are open first by severity, closed ones folded away; decisions are
+  newest first; the header figures (`totals`) are alphabetical, because `jsonb` does not keep the
+  order they were written in. Everything else is shown as written.
+- **Good to know**: the cookie is `SameSite=Strict`, so arriving at `/development` from a link on
+  another site or in another app shows the passphrase form even when signed in; reload, or open
+  the address directly. The rendered page is never cached or prerendered (`force-dynamic`).
+- **Not built**: a history of snapshots, editing anything on the site.
 
 ## Known limitations
 

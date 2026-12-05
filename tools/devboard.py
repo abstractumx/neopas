@@ -19,6 +19,7 @@ import glob
 import os
 import re
 import subprocess
+import urllib.parse
 
 import yaml
 
@@ -330,6 +331,10 @@ def cmd_publish(args):
     site = (args.site or os.environ.get("SITE_URL") or "").rstrip("/")
     if not site:
         die("SITE_URL is not set. Add it to .env, or name the site with --site http://localhost:3100.")
+    # The admin token travels with the board: plain http only to this Mac, https everywhere else.
+    target = urllib.parse.urlsplit(site)
+    if target.scheme != "https" and not (target.scheme == "http" and target.hostname in ("localhost", "127.0.0.1", "::1")):
+        die(f"not published: {site} is not https. Only http://localhost may be plain http, because the admin token is sent with the board.")
     summary = {"site": site, "commit": shot["commit"], "roadmap": len(shot["roadmap"]),
                "waiting_on_owner": len(shot["waiting_on_owner"]), "sprints": len(shot["sprints"]),
                "issues": len(shot["issues"]), "agents": len(shot["agents"])}

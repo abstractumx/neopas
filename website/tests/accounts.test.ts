@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { NextRequest } from "next/server";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { gateDecision, openCookie, sealCookie } from "../backend/access";
 import { createMemoryDb, type Db } from "../backend/db";
 import { AppError } from "../backend/errors";
@@ -15,6 +17,8 @@ import { applySync } from "../backend/services/sync";
 import { handleStripeEvent } from "../backend/services/tickets";
 import { sha256Hex } from "../backend/security";
 import { assertSameOrigin, sessionCookies } from "../backend/session-http";
+import { authError, AuthShell } from "../frontend/components/account/AuthForms";
+import { m } from "../frontend/messages";
 import { loginPath, safeNext } from "../shared/next";
 import type { UserDTO } from "../shared/types";
 
@@ -364,6 +368,17 @@ describe("cookies, CSRF and redirects", () => {
     for (const bad of ["https://evil.test", "//evil.test", "/\\evil.test", "javascript:alert(1)", "events/x", "", null, 5, "/a\nb"]) assert.equal(safeNext(bad), "/");
     assert.equal(loginPath("/events/x"), "/login?next=%2Fevents%2Fx");
     assert.equal(loginPath("//evil.test"), "/login");
+  });
+
+  it("shows one of our own messages for an error code in the address, whatever the code", () => {
+    assert.equal(authError("oauth_failed"), m.auth.errors.oauth_failed);
+    assert.equal(authError("rate_limited"), m.auth.errors.rate_limited);
+    // Names every object inherits are not messages: /login?error=__proto__ gets the generic line, not a crash.
+    for (const code of ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf", "no_such_code", ""]) {
+      assert.equal(authError(code), m.auth.errors.generic, code);
+    }
+    const page = renderToStaticMarkup(createElement(AuthShell, { title: m.auth.signInTitle, error: "__proto__" }));
+    assert.ok(page.includes(`<p class="notice notice--error" role="alert">${m.auth.errors.generic}</p>`));
   });
 });
 

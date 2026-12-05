@@ -620,6 +620,8 @@ Kept for the agency tooling and operations; same services underneath, same error
 | `POST /api/admin/sync` | `Authorization: Bearer <ADMIN_TOKEN>`. Body `{clubs:[...], events:[...], passes?: {...}, discover?: [...]}`. Upserts clubs and events; never deletes them; never changes `sold`. All-or-nothing: one invalid item rejects the whole call with the list of problems. Returns `{ok, clubs, events, ticket_types}` plus `pass_plans` / `discover` when those keys were sent. |
 | `POST /api/admin/media` | `Authorization: Bearer <ADMIN_TOKEN>`. Body: the raw bytes of one JPEG, PNG or WebP picture (at most 2 MB; the format is read from the bytes). Stores it once per content and returns `201 {id, content_type, size}`; `id` (`<sha256>.jpg`) is what `image` takes in the next sync. Served publicly at `GET /media/<id>`. |
 | `GET /api/admin/passes/summary` | `Authorization: Bearer <ADMIN_TOKEN>`. `{generated_at, enabled, plans, needs_refund, venues}`: per plan `sold`, `active`, `revenue`; `needs_refund[]` (a second pass paid while one was active: recorded, never usable, refund it by hand in Stripe); per venue `reservations`, `cancelled`, `entries`, `fees_owed`, `fees_unsettled`, and `events[]` with the same counts per event. |
+| `POST /api/admin/devboard` | `Authorization: Bearer <ADMIN_TOKEN>`. Body: the development snapshot (one JSON object, at most 1 MB). Replaces the previous one; returns `{ok, published_at, skipped}`. Shown only on the owner's `/development` page; see Development snapshot below. |
+| `POST /api/development/login`, `POST /api/development/logout` | Form posts from the website's `/development` page (field `passphrase`); they answer with a redirect back to it (`?error=wrong_passphrase`, `rate_limited`, `not_configured` or `cross_site_request` when sign-in fails). Website only: not for the app. Login is limited to 10 attempts per 15 min per IP; it needs `OWNER_PASSPHRASE` (12+ characters) and the server key (`AUTH_SECRET`), and answers `not_configured` without either, on a development server too. |
 | `GET /api/events` | `{"events": Event[]}`: every upcoming event (max 500), no pagination. |
 | `POST /api/checkout` | Same body and session rule as v1 (401 `auth_required` without one); returns `{"url": "..."}`. |
 | `POST /api/voice-order` | Same body as v1; returns the result object without the `data` wrapper. |
@@ -627,6 +629,63 @@ Kept for the agency tooling and operations; same services underneath, same error
 | `POST /api/scan/login` | `{pin}` → httpOnly staff cookie (12 h). 10 attempts per 15 min per IP. |
 | `POST /api/scan` | Staff cookie. `{code, event}` → `{result: "valid", used_at, ticket_type, pass}` (`pass: true` for a pass reservation) \| `{result: "already_used", used_at}` \| `{result: "wrong_event", ticket_event}` \| `{result: "no_pass"}` / `{result: "no_reservation"}` (personal pass QR) \| `{result: "unknown"}`. |
 | `POST /api/unsubscribe` | Form post from the `/unsubscribe` page (`email`, `sig`). |
+
+### Development snapshot
+
+`POST /api/admin/devboard` is called by `python3 tools/devboard.py publish`. It feeds the owner's
+`/development` page on the website and nothing else: no `/api/v1` route returns any of it, and
+the iPhone app does not use it.
+
+- **Who**: `Authorization: Bearer <ADMIN_TOKEN>`, the same token as `POST /api/admin/sync`,
+  checked before the body is read. `401 unauthorized` without it, `503 not_configured` when the
+  site has no `ADMIN_TOKEN`.
+- **Body**: one JSON object, at most 1 MB, with a non-empty string `generated_at` (the ISO time
+  the tool built it). Anything else is refused: `400 invalid_request` (not an object, no
+  `generated_at`, a NUL character `\u0000` anywhere, text that is not well-formed Unicode such as
+  half of a surrogate pair (`"\ud800"`), nesting deeper than 12 levels), `400 invalid_json`,
+  `413 payload_too_large`. A refused call leaves the stored snapshot as it was.
+- **Effect**: the snapshot is stored whole, unknown fields included, and replaces the previous
+  one (only the latest is kept). The page shows it from the next request.
+- **Answer**: `200 { "ok": true, "published_at": "2026-12-05T21:30:00.000Z", "skipped": 0 }`.
+  `skipped` counts the entries the page will leave out because they do not have the shape below.
+
+```ts
+type DevBoardSnapshot = {
+  generated_at: string;                       // required
+  commit?: string; branch?: string;
+  totals?: Record<string, number | string>;   // small figures for the header; shown in alphabetical order of their labels
+  status?: { stage: string; summary: string; updated: string };
+  waiting_on_owner?: { id: string; title: string; how?: string; links?: string[]; blocks?: string[]; since?: string }[];
+  next_up?: { id: string; title: string; why?: string; area?: string; who?: string }[];   // the first three are shown
+  in_progress?: { id: string; title: string; area?: string; who?: string; since?: string }[];
+  roadmap?: { id: string; title: string; area: string; horizon: "now" | "next" | "later";
+              status: "not_started" | "in_progress" | "blocked" | "done"; size?: "S" | "M" | "L";
+              depends_on?: string[]; note?: string }[];
+  releases?: { product: string; version: string; status: string; date?: string; notes?: string[] }[];
+  milestones?: { id: string; title: string; status: string; exit?: string; done?: number; total?: number }[];
+  sprints?: { id: string; title: string; date: string; commits: number; added?: number; removed?: number; areas?: string[] }[];
+  issues?: { id: string; title: string; severity: "high" | "medium" | "low"; area?: string; status: "open" | "closed"; note?: string }[];
+  decisions?: { date: string; decision: string }[];
+  system?: { components?: { id: string; name: string; what: string; tech?: string; where?: string; talks_to?: string[] }[];
+             flows?: { title: string; steps: string[] }[] };
+  agents?: { name: string; group: string; does: string }[];
+};
+```
+
+How the page reads it (`cleanSnapshot` in `backend/services/devboard.ts`):
+
+- Every field except `generated_at` may be missing; a missing or empty section is not shown.
+  Fields that are not listed above are ignored.
+- An entry is shown when it has every field without a `?` above, of the right kind; otherwise that
+  entry (not the whole snapshot) is left out and counted in `skipped`. A text field also accepts a
+  number; `horizon`, `status`, `severity` and `size` are read without regard to case. An optional
+  field of the wrong kind is dropped and the entry kept.
+- All text is printed as plain text. Only entries of `links` that are plain `https://` addresses
+  become links: printable ASCII only (no spaces, no letters of other alphabets, no invisible or
+  direction-changing characters; write a non-Latin name in its `xn--` form and percent-encode the
+  path), no credentials, quotes, angle brackets or backslashes, at most 2000 characters. The
+  others are printed as text.
+- Ids may repeat (several entries of `sprints` can share one id).
 
 ### Sync fields
 
