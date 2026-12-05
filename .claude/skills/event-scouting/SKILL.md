@@ -21,7 +21,7 @@ Goal: a steady list of real, verifiable events we could sell, recorded as leads 
 
 ## Rules
 - Do not create files in `knowledge/clubs/` or `knowledge/events/` for a lead. That step happens after an agreement, through `/onboard-club`.
-- A lead with complete, verified facts is shown on the site as a Discover listing (name, dates, city, official link only), so a wrong date or dead link is public: verify before writing, and keep `verified_on` current. Never use a lead's name in emails or social posts.
+- A lead with complete, verified facts is shown on the site as a Discover listing (name, dates, city, official link only), so a wrong date or dead link is public: verify before writing, and keep `verified_on` current. Never use a lead's name in social posts, flyers or any other campaign material.
 - Set `discover: no` when the organiser asks to be removed, the event is cancelled, or the facts cannot be confirmed.
 - One event per file, slug = `<name>-<year>`. Before writing, check it is not already a lead or a venue: `python3 tools/scout.py check`.
 - If a site forbids automated access or needs a login, skip it and use another source.

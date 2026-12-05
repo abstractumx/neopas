@@ -22,4 +22,4 @@ a flyer, fix the design so the facts are right; do not change the facts to fit t
 Hand the result to compliance-guard before printing or posting. Social captions are the
 copywriter's job; posting and printing are done by hand by the owner.
 
-Read CLAUDE.md first; its rules bind you. Use only the tools in `tools/` to touch HubSpot, Stripe or email. If a tool refuses something, report the refusal; do not work around it.
+Read CLAUDE.md first; its rules bind you. Use only the tools in `tools/` to touch HubSpot or Stripe. If a tool refuses something, report the refusal; do not work around it.

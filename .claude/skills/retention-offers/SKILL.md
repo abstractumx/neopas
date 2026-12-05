@@ -10,12 +10,12 @@ first, and most good customers never need one.
 
 Ideas adapted from public skills (Corey Haines' marketingskills; finsilabs' win-back-reactivation
 and customer-segmentation; Rebecca Rae Barton's retention-churn-prevention), rewritten for
-nightlife tickets and for our rules. Where they mention Klaviyo, Shopify, SMS or ad audiences,
-none of that applies here.
+nightlife tickets and for our rules. Where they mention Klaviyo, Shopify, e-mail, SMS or ad
+audiences, none of that applies here: we send no e-mail (CLAUDE.md rule 6).
 
 ## Who may get an offer
 - People who bought from us before (site database) and **opted in to marketing** with confirmed
-  legal age. Nobody else is profiled or mailed for offers.
+  legal age. Nobody else is profiled or sent offers.
 - Only for venues with `reseller_agreement: yes` and events on sale.
 - Not someone who already has a ticket for that event, nor someone with an active offer, nor
   someone who had one in the last 60 days (cooldown).
@@ -58,16 +58,19 @@ politics, sexuality) from what people buy.
 - An expiry date is real and stated once; no fake countdowns, no "last chance" unless it is the
   final message before a real expiry.
 - Never pair an offer with scarcity we cannot show, or with drinks.
-- The two-marketing-emails-per-week limit counts offer emails like any other.
+- The limit of two personal marketing messages per person per week (CLAUDE.md rule 5) counts
+  offers like any other message.
 
 ## Measure
 - Hold back about 10 % of each segment (no offer) to see what the offer really added.
-- Report per segment: offers sent, used, extra tickets compared with the held-back group,
-  discount cost, commission earned. Opens and clicks are not tracked yet; use purchases.
+- Report per segment: offers made, used, extra tickets compared with the held-back group,
+  discount cost, commission earned. Use purchases, not views of the offer.
 
 ## Where things go
 - Proposal and results: `campaigns/<id>/offers.md` (segment, size, offer, cap check, dates, control group).
-- Messages: written by the copywriter, sent by the email-marketer with `tools/mail.py`.
+- Messages: written by the copywriter (`campaigns/<id>/offer-messages.md`) and shown in the
+  person's account on the site and in the app; by in-app notification once that exists. Never by
+  e-mail. A public promo for everyone is a normal campaign (social posts, event page), not an offer.
 - Until the site supports personal coupons (see the loyalty-manager agent), do not create shared
   Stripe promo codes for loyalty offers: a code typed on Stripe's page today takes the whole
   discount out of the venue's money.

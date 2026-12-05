@@ -19,7 +19,7 @@ Two questions, two methods. Always say how much data the answer rests on.
 5. A high score is a reason to ask for an agreement, never a reason to list the event.
 
 ## B. Which of our events should we push, and to whom? (events on sale)
-1. Sell-through: `python3 tools/pay.py payments --days 30` against the capacities in `knowledge/events/`. Events between 30% and 85% sold with more than two weeks to go repay promotion best. Under 30% close to the date needs a different offer, not more of the same emails. Over 85% needs no budget: say "last tickets" only if true.
+1. Sell-through: `python3 tools/pay.py payments --days 30` against the capacities in `knowledge/events/`. Events between 30% and 85% sold with more than two weeks to go repay promotion best. Under 30% close to the date needs a different offer, not more of the same posts. Over 85% needs no budget: say "last tickets" only if true.
 2. Audience match per event: `python3 tools/hs.py contact-search --where agency_favorite_club=<club>` and `agency_favorite_genre=<genre>` for size; `python3 tools/geo_heatmap.py --club <club>` for where past buyers live. People who went to the same venue or genre, living within travel distance, come first.
 3. For a festival, travel matters: buyers from other countries decide earlier. Start their messages earlier than for locals and include dates and the city in the subject.
 4. Do not mail the same person about more than two events a week (the mail tool enforces this). When two events compete for one segment, the one with the nearer date or lower sell-through wins.
