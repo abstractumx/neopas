@@ -9,6 +9,7 @@ logs/*.jsonl
 reports/*.html
 _recovered/
 website/.pglite/
+website/.vercel/
 
 # Built or downloaded
 __pycache__/

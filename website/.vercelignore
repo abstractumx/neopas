@@ -1,0 +1,9 @@
+# Never uploaded to Vercel: the local database (test accounts and orders), keys, build output.
+.pglite
+.env
+.env.*
+!.env.example
+.next
+node_modules
+*.tsbuildinfo
+.DS_Store
