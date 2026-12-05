@@ -176,13 +176,22 @@ other than `tokens.css` contains a colour value.
 ## Deploying to Vercel + Neon (not done yet)
 
 1. Create a Neon project; copy the pooled connection string.
-2. Import this folder as a Vercel project (framework: Next.js, root directory: `site`).
-3. Add every variable from `.env.example` in Vercel, with `DATABASE_URL` set to the Neon
-   string and `SITE_URL` to the production URL. `DATABASE_URL` must also be available at
-   build time (the home page is prerendered).
-4. Deploy. The first request creates the schema from `database/migrations/`.
-5. Publish venues and events: `python3 tools/pay.py publish` with `SITE_URL` and
-   `SITE_ADMIN_TOKEN` set on the tools side.
+2. Create a Vercel project for this folder (framework: Next.js, root directory: `website`). The
+   repository has no remote, so deploy from this Mac with the Vercel CLI (`npx vercel link`, then
+   `npx vercel --prod` in `website/`) after `npx vercel login`, or connect a private Git repository.
+3. Add the variables from `.env.example` in Vercel, with `DATABASE_URL` set to the Neon string and
+   `SITE_URL=https://neopas.com`. `DATABASE_URL` must also be available at build time (the home page
+   is prerendered). Never run `npm run seed` against production: the sample venues are made up.
+   For the discovery-only launch (no venue signed yet) leave the Stripe variables empty, so nothing
+   can be bought by mistake; set `APPLE_APP_BUNDLE_ID=com.neopas.tickets` for the app's Sign in with
+   Apple, and `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` so deleting an account revokes
+   Apple's tokens.
+4. Add `neopas.com` and `www.neopas.com` under the project's Domains, and copy the records Vercel
+   shows into the domain's DNS (Squarespace → Domains → neopas.com → DNS).
+5. Deploy. The first request creates the schema from `database/migrations/`.
+6. Publish from the tools side, with `SITE_URL` and `SITE_ADMIN_TOKEN` (= the site's `ADMIN_TOKEN`)
+   in the root `.env`: `python3 tools/pay.py publish --only discover passes` while no venue is
+   signed; the full `python3 tools/pay.py publish` once venues and events are in `knowledge/`.
 
 ## Stripe webhook
 
