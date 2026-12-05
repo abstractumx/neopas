@@ -409,6 +409,16 @@ issues:
     area: system
     status: open
     note: There are two Sprint-11 and three Sprint-12. The board tells them apart by their title.
+  - id: A-07
+    title: The lead score compares prices in different currencies as if they were the same
+    severity: medium
+    area: agency
+    status: open
+    note: >-
+      tools/scout.py (line 116) measures the expected commission against 20,000 "currency units"
+      without converting, so a lead priced in yen gets the full economics score for a few
+      thousand yen. Found on 2026-12-05 with the Tokyo leads; until fixed, read the ranking of
+      leads priced outside euro, pound and dollar by hand.
 
 # Newest first.
 decisions:
