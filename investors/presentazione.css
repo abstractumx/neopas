@@ -1,0 +1,128 @@
+/* Investor presentation. A4 portrait, one .page per sheet, printed to PDF with Chrome (build.sh).
+   Colours follow the site (website/frontend/styles/tokens.css): black, off-white, one warm accent.
+   Inner pages are on paper so the document also prints well; cover and closing page are black. */
+@page { size: 210mm 297mm; margin: 0; }
+
+:root {
+  --ink: #0c0c0c;
+  --paper: #f6f4ef;
+  --paper-2: #ebe7de;
+  --line: #d4cfc4;
+  --muted: #6a645a;
+  --accent: #d9b382;
+  --accent-deep: #80592a;      /* the accent, darkened to stay readable on paper */
+  --night: #000;
+  --night-2: #101010;
+  --night-line: #2a2a2a;
+  --offwhite: #f2f0ec;
+  --night-muted: #9a958c;
+  --ok: #3f6f4f;
+  --hair: 0.25mm;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #888; }
+body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 9.6pt;
+  line-height: 1.5;
+  color: var(--ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- the sheet ---- */
+.page {
+  width: 210mm;
+  height: 297mm;
+  position: relative;
+  overflow: hidden;
+  break-after: page;
+  background: var(--paper);
+  padding: 13mm 17mm 18mm;
+  display: flex;
+  flex-direction: column;
+}
+.page:last-child { break-after: auto; }
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 7.2pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-bottom: 3mm;
+  border-bottom: var(--hair) solid var(--line);
+}
+.brand { letter-spacing: 0.36em; color: var(--ink); font-weight: 500; }
+
+.body { flex: 1; min-height: 0; padding-top: 10mm; display: flex; flex-direction: column; }
+
+.foot {
+  position: absolute;
+  left: 17mm;
+  right: 17mm;
+  bottom: 8.5mm;
+  display: flex;
+  justify-content: space-between;
+  font-size: 6.8pt;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+/* ---- type ---- */
+.eyebrow {
+  font-size: 7.4pt;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--accent-deep);
+  margin: 0 0 3.5mm;
+}
+h1 {
+  font-size: 27pt;
+  line-height: 1.1;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  margin: 0 0 6mm;
+  max-width: 165mm;
+  text-wrap: balance;
+}
+.lead {
+  font-size: 12.2pt;
+  line-height: 1.42;
+  font-weight: 300;
+  margin: 0 0 8mm;
+  max-width: 160mm;
+}
+h2 { font-size: 10.6pt; line-height: 1.3; font-weight: 600; margin: 0 0 2.2mm; }
+h3 {
+  font-size: 7.2pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0 0 2.4mm;
+}
+p { margin: 0 0 2.6mm; }
+strong { font-weight: 600; }
+.muted { color: var(--muted); }
+.note { font-size: 7.4pt; line-height: 1.42; color: var(--muted); margin: 0; }
+.push { margin-top: auto; }
+
+/* ---- lists ---- */
+ul.list { list-style: none; margin: 0; padding: 0; }
+ul.list li { position: relative; padding-left: 4.4mm; margin: 0 0 1.9mm; }
+ul.list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.68em;
+  width: 2.2mm;
+  height: var(--hair);
+  background: var(--accent-deep);
+}
+ul.list--tight li { margin-bottom: 1.2mm; }
