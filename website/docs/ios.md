@@ -23,22 +23,20 @@ without the site having to change shape. The contract is `docs/api.md`.
 
 ## Accounts
 
-- E-mail + password works today: `POST /api/v1/auth/signup`, then `POST /api/v1/auth/login`
-  returns a session `token`. Store it in the Keychain, send it as
-  `Authorization: Bearer <token>`, call `POST /api/v1/auth/logout` on sign-out, and treat any
-  `401 auth_required` as "token gone, show sign-in". `GET /api/v1/me` and
-  `GET /api/v1/me/tickets` use the same token. Verification and password reset happen on the
-  website; open those links in `ASWebAuthenticationSession` / Safari.
-- Native Sign in with Apple (`ASAuthorizationAppleIDProvider`) and Google Sign-In produce an
-  **identity token** (a signed JWT) on the device. The plan is a future
-  `POST /api/v1/auth/oauth` taking `{ "provider": "apple" | "google", "id_token": "...",
-  "nonce": "..." }`: the server validates the token against the provider's keys (issuer,
-  signature, expiry, nonce, and an audience equal to the *app's* client id, which differs
-  from the website's Services ID, so it will need its own variables) and then runs the same
-  linking logic the website uses (`signInWithIdentity` in `backend/services/auth.ts`),
-  returning the same `Session`. Not built yet; nothing in the data model has to change for it.
-- App Store rule to remember: an app that offers Google sign-in must also offer Sign in with
-  Apple, and must offer account deletion in-app (today: link to `/account`).
+- Since 2026-12-05 the only way in from the app is native **Sign in with Apple**
+  (`ASAuthorizationAppleIDProvider`): send the identity token and the raw nonce to
+  `POST /api/v1/auth/apple`, which returns a session `token`. Store it in the Keychain, send it
+  as `Authorization: Bearer <token>`, call `POST /api/v1/auth/logout` on sign-out, and treat
+  any `401 auth_required` as "token gone, show sign-in". `GET /api/v1/me` and
+  `GET /api/v1/me/tickets` use the same token. A new account confirms 18+ once with
+  `POST /api/v1/me/complete`.
+- There are no e-mail accounts, passwords or confirmation codes, and the site sends no e-mail.
+  `POST /api/v1/auth/signup`, `/verify-code`, `/resend-code` and `/login` stay for old builds
+  and answer `410 email_accounts_closed`.
+- Automated UI tests sign in with `POST /api/v1/auth/dev` (development servers only; 404 in
+  production): a new verified, age-confirmed account with a bearer token.
+- App Store rule to remember: the app must offer account deletion in-app (today: link to
+  `/account`).
 
 ## Map
 
@@ -72,9 +70,9 @@ Stripe's `PaymentSheet` with Apple Pay enabled. That needs one new endpoint on t
   app. Tickets for real-world events are not digital goods, so In-App Purchase is not
   required.
 
-The legal-age confirmation and the marketing choice belong to the account (collected at
-sign-up), so the order screen only needs an extra `age_confirmed` control for events whose
-`min_age` is above 18, exactly as on the web.
+The legal-age confirmation belongs to the account (given once after the first sign-in), so
+the order screen only needs an extra `age_confirmed` control for events whose `min_age` is
+above 18, exactly as on the web.
 
 ## Voice buying
 
@@ -115,8 +113,10 @@ sign-up), so the order screen only needs an extra `age_confirmed` control for ev
   updated through the Wallet web service (`webServiceURL` + push) when `usage` changes. Not
   built. It is a card to show, not the entry ticket: the door still scans the reservation's
   `ticket_code`.
-- Until then the app can list tickets by loading the order (a future
-  `GET /api/v1/orders/{id}`) and drawing the QR with `CIFilter.qrCodeGenerator`.
+- Until then the app lists tickets from `GET /api/v1/me/tickets` and draws the QR with
+  `CIFilter.qrCodeGenerator`. Right after paying it finds the new order by `payment_ref`
+  (the Checkout `session_id` or the Apple Pay `payment_intent`). The QR in the app and on the
+  website is the only ticket confirmation: nothing is e-mailed.
 
 ## Universal Links
 

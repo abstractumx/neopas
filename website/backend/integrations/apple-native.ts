@@ -39,7 +39,7 @@ export async function verifyAppleIdentityToken(
   return {
     provider: "apple",
     subject: claims.sub,
-    // With "Hide My Email" this is the person's private relay address; mail sent to it reaches them.
+    // With "Hide My Email" this is the person's private relay address, stable for our app.
     email: typeof claims.email === "string" ? claims.email : null,
     emailVerified: claims.email_verified === true || claims.email_verified === "true",
     name: typeof input.name === "string" ? input.name : "",

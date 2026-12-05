@@ -18,15 +18,22 @@ The machine-checked version of this page is `shared/contract.ts` (endpoints) wit
 - **Caching**: `GET` responses carry `Cache-Control: public, max-age=0, s-maxage=30, stale-while-revalidate=120`,
   so `remaining` can lag by about half a minute. Checkout always re-checks.
 - **Rate limits**: per IP, HTTP 429 with code `rate_limited` (checkout 30 / 10 min,
-  voice-order 20 / 10 min; sign-in, sign-up and reset have their own, see Accounts).
+  voice-order 20 / 10 min; Sign in with Apple has its own, see Accounts).
 - **Authentication**: public `GET` routes need none. Routes marked *session* take
-  `Authorization: Bearer <token>` from `POST /api/v1/auth/login`. (The website uses the same
+  `Authorization: Bearer <token>` from `POST /api/v1/auth/apple` (in development also
+  `POST /api/v1/auth/dev`). (The website uses the same
   sessions through an `httpOnly` cookie; cookie-authenticated writes must be same-origin.)
   Without a valid session they answer `401 auth_required`. If the site runs with
   `REQUIRE_LOGIN_TO_BROWSE=true`, every route except `/api/v1/auth/*` does.
 
 Common error codes: `invalid_request` (400), `invalid_json` (400), `payload_too_large` (413),
 `rate_limited` (429), `auth_required` (401), `not_configured` (503, a server key is missing), `internal_error` (500).
+A closed route answers `410` with its own code (`email_accounts_closed`, see Accounts) and is
+never removed, so an old app build always gets a clear answer.
+
+The site sends **no e-mail of any kind** (no confirmation codes, tickets, resets or
+marketing). The ticket is the QR code: on the order page after Stripe Checkout, under My
+tickets on the website and in the app (`GET /api/v1/me/tickets`).
 
 ## Types
 
@@ -197,8 +204,8 @@ account: its e-mail is passed to Stripe, and the paid order appears in `/api/v1/
 ```
 
 `quantity` is an integer 1–10. `campaign` is optional (letters, digits, `.`, `_`, `-`;
-other characters are dropped). The legal-age confirmation and the marketing choice come
-from the account, not from this request. Only when the event's `min_age` is above 18 must
+other characters are dropped). The legal-age confirmation comes from the account, not from
+this request. Only when the event's `min_age` is above 18 must
 the body also carry `"age_confirmed": true`.
 
 `201`:
@@ -208,13 +215,16 @@ the body also carry `"age_confirmed": true`.
 ```
 
 Open `url` in a browser. After payment the buyer lands on
-`/order/success?session_id=...` and receives the tickets by e-mail.
+`/order/success?session_id=...`, which shows the QR codes as soon as the Stripe webhook has
+stored the order (usually within seconds; the page reloads itself until then). Nothing is
+e-mailed. In the app, poll `GET /api/v1/me/tickets` for the order whose `payment_ref` equals
+this `session_id`.
 
 | Code | Status | When |
 |---|---|---|
 | `auth_required` | 401 | no (valid) session |
-| `email_not_verified` | 403 | the account has not confirmed its e-mail address |
-| `account_age_unconfirmed` | 403 | the account (created with Google / Apple) has not confirmed 18+ yet |
+| `email_not_verified` | 403 | the account's e-mail is not verified: only an e-mail account made before those closed and never confirmed (signing in with Apple or Google using the same address fixes it) |
+| `account_age_unconfirmed` | 403 | the account has not confirmed 18+ yet (`POST /api/v1/me/complete`) |
 | `age_not_confirmed` | 400 | event with `min_age` > 18 and `age_confirmed` is not `true` |
 | `event_not_found`, `ticket_type_not_found` | 404 | unknown slug / id |
 | `event_past` | 409 | the event is over |
@@ -253,8 +263,9 @@ fee); the app confirms it with Stripe's iOS library using `client_secret`.
 ```
 
 The order and tickets are created only by the Stripe webhook (`payment_intent.succeeded`), never
-by the app. `payment_intent.canceled` releases the seats; an unpaid hold also expires at
-`expires_at`.
+by the app. Once it has run, `GET /api/v1/me/tickets` lists the order with `payment_ref` equal to
+`payment_intent`: show its QR codes. `payment_intent.canceled` releases the seats; an unpaid hold
+also expires at `expires_at`.
 
 ## POST /api/v1/voice-order
 
@@ -297,13 +308,16 @@ Errors: `voice_unavailable` (502), `voice_busy` (503), `not_configured` (503).
 
 ## Accounts
 
+Since 2026-12-05 accounts exist only through **Sign in with Apple** (the app) and **Apple or
+Google** (the website). There are no passwords, no confirmation codes and no reset links.
+
 ```ts
 type User = {
   id: string; email: string; name: string;
-  email_verified: boolean;   // false until the code (or link) in the confirmation e-mail is used
+  email_verified: boolean;   // true for every Apple / Google account; false only for an e-mail account made before those closed and never confirmed
   age_confirmed: boolean;    // "I am of legal age (18+)"
-  marketing_opt_in: boolean;
-  has_password: boolean;     // false for accounts that only use Google / Apple
+  marketing_opt_in: boolean; // recorded choice from before marketing e-mail stopped; nothing sets it any more
+  has_password: boolean;     // true only for an account made with e-mail + password before those closed; no password signs anyone in
   created_at: string;        // ISO-8601
   profile: Profile;          // the optional taste profile, see Taste profile and crowd
 };
@@ -317,30 +331,55 @@ type Profile = {
 type Session = { token: string; expires_at: string; user: User };
 ```
 
-### POST /api/v1/auth/signup
+Keep `token` in the Keychain and send it as `Authorization: Bearer <token>`. It is valid for 30
+days and is revoked by logout; treat any `401 auth_required` as "token gone, sign in again".
 
-```json
-{ "email": "ada@example.com", "password": "at least ten characters", "name": "Ada",
-  "age_confirmed": true, "marketing_opt_in": false }
-```
+### POST /api/v1/auth/apple
 
-`password`: 10–200 characters, no composition rules. `age_confirmed` must be `true`.
-Always `202 {"data": {"status": "verification_sent"}}`, also when the address already has an
-account (it then gets a notice instead of a link). The user confirms on the website (the
-link asks for the password); until then the account can sign in but not buy.
-Limits: 5 per e-mail and 10 per IP per hour.
+Public. Sign in with Apple from the app: `{ "identity_token": "<Apple's JWT>", "nonce": "<the raw
+value whose SHA-256 the app gave Apple>", "name": "Ada" }` (`name` optional: Apple shares it only on
+the first authorisation). `200 {"data": Session}`. The first sign-in creates the account, already
+verified; an account with the same verified e-mail (also one made with e-mail + password before
+those closed) is signed in instead of duplicated. A new account still has to confirm its age
+(`POST /api/v1/me/complete`) before it can buy.
 
-### POST /api/v1/auth/login
+| Code | Status | When |
+|---|---|---|
+| `oauth_failed` | 401 | the token is not Apple's, not for this app, expired, or the nonce does not match |
+| `oauth_email_unverified` | 403 | a new Apple identity without a verified e-mail |
+| `rate_limited` | 429 | more than 20 per IP in 15 minutes |
+| `not_configured` | 503 | `APPLE_APP_BUNDLE_ID` is not set on the server |
 
-`{ "email": "...", "password": "..." }` gives `200 {"data": Session}`. Keep `token` in the
-Keychain and send it as `Authorization: Bearer <token>`. It is valid for 30 days and is
-revoked by logout, password change and password reset. A wrong password and an unknown
-address give the identical `401 invalid_credentials`. Limits: 10 per e-mail and 20 per IP
-per 15 minutes.
+### POST /api/v1/auth/dev (development only)
+
+Public, and **only on a development server**: with `NODE_ENV=production` it answers
+`404 not_found` and creates nothing. For the app's automated UI tests. Body `{ "name": "UI Robot" }`
+or `{}` or no body (`name` optional, a string; default `"Test Buyer"`). `201 {"data": Session}`
+for a brand-new account (`dev-<random>@example.test`) that is verified and age-confirmed, so it
+can buy at once. Every call makes a new account. Errors (400): `invalid_json` for a body that
+is not JSON, `invalid_request` when it is not an object or `name` is not a string.
+
+### POST /api/v1/me/complete
+
+*Session.* `{ "age_confirmed": true }` → `200 {"data": User}` with `age_confirmed: true`. Anything
+but a literal `true` gives `400 age_not_confirmed`. `marketing_opt_in`, which old app builds still
+send here, is accepted and ignored.
 
 ### POST /api/v1/auth/logout
 
 *Session.* Revokes the token it is called with. `200 {"data": {"status": "signed_out"}}`.
+
+### Closed: e-mail + password routes (deprecated)
+
+`POST /api/v1/auth/signup`, `POST /api/v1/auth/verify-code`, `POST /api/v1/auth/resend-code` and
+`POST /api/v1/auth/login` are kept because old app builds call them. Whatever the body or session,
+they answer:
+
+```json
+410 { "error": { "code": "email_accounts_closed", "message": "E-mail accounts are closed: sign in with Apple." } }
+```
+
+Show the message and offer Sign in with Apple.
 
 ### GET /api/v1/me
 
@@ -369,17 +408,22 @@ parameter.
 
 ```ts
 { data: Array<{
-    order_id: string; created_at: string; quantity: number; amount: Money; ticket_name: string;
+    order_id: string;
+    payment_ref: string | null; // the Stripe id the order came from: "cs_..." (Checkout) or "pi_..." (Apple Pay); null for a pass reservation
+    created_at: string; quantity: number; amount: Money; ticket_name: string;
     event: { slug: string; title: string; date: string; end_date: string | null; doors: string | null;
              venue: string; city: string; past: boolean };
-    tickets: Array<{ code: string; status: "valid" | "used"; used_at: string | null }>;
+    tickets: Array<{ code: string; pass_entry: boolean; status: "valid" | "used"; used_at: string | null }>;
 }> }
 ```
 
-Render each `code` as a QR code (the door scanner reads the bare code).
+Render each `code` as a QR code (the door scanner reads the bare code); a ticket with
+`pass_entry: true` has no fixed QR (see Passes). This is the buyer's ticket confirmation: nothing
+is e-mailed. Right after paying, find the new order by `payment_ref`: it equals the `session_id`
+of `POST /api/v1/checkout` or the `payment_intent` of `POST /api/v1/checkout/apple-pay`. The order
+appears once the Stripe webhook has run (usually within seconds), so poll briefly until it does.
 
-Password reset, e-mail verification, profile changes, Google / Apple sign-in and account
-deletion are website flows for now (`/forgot`, `/verify`, `/account`).
+Sign-in with Google and account deletion are website flows for now (`/login`, `/account`).
 
 ## Taste profile and crowd
 
