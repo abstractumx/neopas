@@ -5,7 +5,7 @@ const en = {
   site: {
     name: "NEOPAS",
     tagline: "Tickets for club nights and festivals, anywhere.",
-    description: "Buy tickets for club nights and festivals worldwide. Pay in seconds, get a QR code by e-mail.",
+    description: "Buy tickets for club nights and festivals worldwide. Pay in seconds; your QR tickets wait in your account and in the app.",
     footer: "Tickets are sold on behalf of the venues. Drink water, look after each other.",
     footerNav: "Legal",
     home: "All events",
@@ -145,13 +145,13 @@ const en = {
   },
   order: {
     title: "You're in",
-    thanks: "Payment received. Your tickets were also sent to {email}.",
-    thanksNoEmail: "Payment received. Here are your tickets.",
+    thanks: "Payment received. Here are your tickets. They are also kept under My tickets in your account and in the app.",
     pendingTitle: "Confirming your payment…",
-    pendingBody: "This usually takes a few seconds. The page refreshes by itself; your tickets will also arrive by e-mail.",
-    missing: "We could not find this order. If you paid, your tickets will arrive by e-mail shortly.",
+    pendingBody: "This usually takes a few seconds. The page refreshes by itself; your tickets will then also be under My tickets in your account and in the app.",
+    missing: "We could not find this order. If you paid, your tickets will appear under My tickets in your account within a few minutes.",
     ticket: "Ticket {n} of {total}",
     show: "Show one QR code per person at the door. Each code works once.",
+    myTickets: "My tickets",
     browse: "Find more events",
   },
   unsubscribe: {

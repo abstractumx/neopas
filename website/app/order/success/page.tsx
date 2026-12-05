@@ -34,8 +34,9 @@ export default async function OrderSuccess({ searchParams }: { searchParams: Pro
           {order.event.doors ? ` · ${fmt(m.listing.doors, { time: order.event.doors })}` : ""}
         </p>
       </header>
-      <p className="notice notice--ok">{order.email ? fmt(m.order.thanks, { email: order.email }) : m.order.thanksNoEmail}</p>
+      <p className="notice notice--ok">{m.order.thanks}</p>
       <p className="muted section">{m.order.show}</p>
+      <p className="muted">{fmt(m.event.minAge, { age: order.event.min_age })}</p>
       <ul className="tickets">
         {order.tickets.map((t, i) => (
           <li key={t.code}>
@@ -45,7 +46,9 @@ export default async function OrderSuccess({ searchParams }: { searchParams: Pro
           </li>
         ))}
       </ul>
-      <p className="section"><Link href="/" className="btn">{m.order.browse}</Link></p>
+      <p className="section">
+        <Link href="/account/tickets" className="btn">{m.order.myTickets}</Link> <Link href="/" className="btn">{m.order.browse}</Link>
+      </p>
     </main>
   );
 }
