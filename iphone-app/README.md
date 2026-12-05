@@ -30,11 +30,11 @@ address, `http://<this Mac's name>.local:3100`, set in the target's build settin
 
 | Tab | What it does |
 |---|---|
-| Events | Events on sale, filters (tonight, clubs, festivals), **Early birds** (festivals with an early sale), **For you** (events that match the person's taste), event page with "The crowd", buying with Apple Pay or by card |
+| Events | Events on sale and, under **Worldwide**, festivals and clubs we do not sell (name, dates, place, a link to the official site); filters (tonight, clubs, festivals), **search** (name, city, country, music), **Saved** (the bookmark at the top), **Early birds** (festivals with an early sale), **For you** (events that match the person's taste), event page with "The crowd", buying with Apple Pay or by card |
 | Map | Venues on sale and information-only festivals on Apple Maps |
 | Passes | Plans, buying a pass, your pass, monthly use, cancelling a reservation |
 | Tickets | QR codes of bought tickets, also without a connection; live entry code for pass reservations |
-| Account | Sign in with Apple (with Hide My Email), or e-mail and password with the 6-digit confirmation code; the optional taste questions once the account is ready, then **My taste**; sign out |
+| Account | Sign in with Apple (with Hide My Email), the only way in; the optional taste questions once the account is ready, then **My taste**; sign out; delete the account |
 
 Payment is by Apple Pay (see below) or on Stripe's page inside the app (the system browser
 view): the app never sees card details. Pass entry codes are live: fetched at the door, valid for under a minute, hidden from
@@ -44,7 +44,19 @@ Sign in with Apple needs the site to know the app's bundle identifier: `APPLE_AP
 `../website/.env.local` must equal the Bundle Identifier chosen in Xcode.
 
 Not in the app yet: Google sign-in, voice buying, the door scanner, push
-notifications. Account changes and deletion open the website.
+notifications. The account is deleted inside the app (Account → Delete my account); "My account on
+the website" opens the site for the rest.
+
+## Search and saved events
+
+The search field on the Events tab looks through the events on sale and the worldwide listings:
+name, city, country, music, and for events on sale also the venue and the line-up. Every word typed
+has to appear somewhere; case and accents do not matter ("techno italy" finds techno events in Italy).
+
+An event or a listing is saved with the bookmark on its page, or by swiping its row. The bookmark
+at the top of the Events tab shows only the saved ones. Saved events are kept on the phone and
+nowhere else (`Core/Storage/SavedStore.swift`, in the app's settings): they are never sent to the
+site, they work signed out, and they are forgotten when the account is deleted in the app.
 
 ## Taste and early birds
 
@@ -136,11 +148,12 @@ Neopas/
   Core/
     Networking/      APIClient (the only code that talks to the site), Models/ (the API's shapes by subject)
     Session/         AppSession (who is signed in), Keychain (token storage)
-    Storage/         LocalStore (Core Data, optional CloudKit sync)
+    Storage/         LocalStore (Core Data, optional CloudKit sync), SavedStore (saved events, on the phone only)
     Payments/        ApplePay (the Apple Pay sheet)
   DesignSystem/      Components (buttons, notices), Formatters (money, dates, QR), SafariView
   Resources/         Assets.xcassets: app icon and accent colour
-NeopasUITests/       automated walk-through: browse, sign up, confirm, taste step, reach payment, early birds, every tab
+NeopasUITests/       automated walk-through: browse, Apple-only sign-in, reach payment, early birds, the personal pass QR,
+                     deleting the account, the map, saved events and search, every tab
 ```
 
 The app uses Apple's standard components throughout: system lists and forms, SF Symbols, system
@@ -151,7 +164,7 @@ Run the walk-through with the site running: Xcode → Product → Test, or
 
 ## Before the App Store
 
-- Set the Release build setting `API_BASE_URL` to the site's real `https://` address.
+- The Release build setting `API_BASE_URL` is `https://neopas.com`; change it there if the site's address changes.
 - Replace the placeholder name NEOPAS, the icon and the bundle identifier.
 - Apple's rules: an app that sells passes must be checked against the in-app purchase rules;
   offering Google sign-in requires Sign in with Apple; account deletion must be reachable in-app.

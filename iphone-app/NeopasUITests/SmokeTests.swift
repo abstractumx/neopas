@@ -157,6 +157,54 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(festivals.value as? String, "shown")
     }
 
+    /// A saved event stays on the phone and is found again under Saved, also after the app restarts;
+    /// the search field narrows the list to what was typed.
+    func testSavedEventsAndSearch() throws {
+        launch()
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'event-row', 'discover-row'}"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20), "The events list did not load. Is the site running?")
+        let name = try XCTUnwrap(rows.firstMatch.label.components(separatedBy: ", ").first, "The first row has no name.")
+
+        // Save it with the bookmark on its page.
+        rows.firstMatch.tap()
+        let save = app.buttons["save-event"]
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "No bookmark on the event page. On screen: \(onScreen())")
+        XCTAssertEqual(save.label, "Save")
+        save.tap()
+        XCTAssertEqual(save.label, "Remove from saved")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Saved shows that event and nothing else.
+        let savedSwitch = app.buttons["saved-filter"]
+        XCTAssertTrue(savedSwitch.waitForExistence(timeout: 10), "No Saved switch on the Events tab. On screen: \(onScreen())")
+        savedSwitch.tap()
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), "The saved event is not listed. On screen: \(onScreen())")
+        XCTAssertEqual(rows.count, 1, "Saved should list one event.")
+        XCTAssertTrue(rows.firstMatch.label.contains(name), "Saved lists another event: \(rows.firstMatch.label)")
+
+        // It is kept on the phone: still there after the app is closed and opened again.
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(savedSwitch.waitForExistence(timeout: 20))
+        savedSwitch.tap()
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20), "The saved event was lost when the app restarted. On screen: \(onScreen())")
+        XCTAssertTrue(rows.firstMatch.label.contains(name))
+        savedSwitch.tap()
+
+        // Search: nonsense finds nothing and says so; the event's name finds the event.
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "No search field on the Events tab. On screen: \(onScreen())")
+        search.tap()
+        search.typeText("zzqqxx")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'No Results'")).firstMatch.waitForExistence(timeout: 10),
+                      "A search with no match should say so. On screen: \(onScreen())")
+        XCTAssertEqual(rows.count, 0)
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + name)
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), "Searching for '\(name)' found nothing. On screen: \(onScreen())")
+        XCTAssertTrue(rows.firstMatch.label.contains(name), "The search for '\(name)' lists \(rows.firstMatch.label) first.")
+    }
+
     func testEveryTabOpens() {
         launch()
         for (tab, proof) in [("Map", "On sale here"), ("Passes", "One pass, events worldwide"), ("Tickets", "Your tickets"), ("Account", "Sign in with Apple")] {

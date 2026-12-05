@@ -78,7 +78,8 @@
 	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- UserDefaults: the app's own settings on this phone (chosen tab, skipped questions, test server). -->
+		<!-- UserDefaults: the app's own settings on this phone (chosen tab, skipped questions, test server,
+		     saved events). Saved events never leave the phone, so they are not collected data. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
