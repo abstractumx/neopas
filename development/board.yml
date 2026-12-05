@@ -19,7 +19,8 @@ status:
     No venue has signed a reseller agreement yet, so nothing is sold: the site and the app list
     festivals and clubs worldwide with a link to each official site. The site runs on this Mac
     only (neopas.com does not answer yet), the app is prepared for its first TestFlight beta, and
-    payments wait for Connect to be enabled on the Stripe account.
+    payments wait for Connect to be enabled on the Stripe account. Development is followed on
+    this page, which opens with the owner's passphrase.
 
 # At most three, the most important first. Each id is a roadmap item (D-) or something waiting
 # on the owner (DEP-).
@@ -68,14 +69,16 @@ roadmap:
     title: Development board on the site and a development team of agents
     area: system
     horizon: now
-    status: in_progress
+    status: done
     size: M
     who: web-dev, project-manager
     since: 2026-12-05
+    sprint: Sprint-16
     note: >-
       This board, tools/devboard.py, the owner-only page /development and the agents that keep
       development in order (project-manager, ios-dev, code-reviewer, security-reviewer, qa-tester,
-      release-manager).
+      release-manager). The page was security-reviewed before it was closed; it opens only with
+      the owner's passphrase (DEP-8), on this Mac too.
   - id: D-05
     title: Sign the first venue or festival
     area: agency
@@ -317,11 +320,14 @@ waiting_on_owner:
       chat). /doctor then says what else is missing.
     blocks: [D-12]
   - id: DEP-8
-    title: A passphrase for the Development page on the live site
+    title: A passphrase for the Development page, on this Mac and on the live site
     since: 2026-12-05
     how: >-
-      Choose 12 characters or more and set OWNER_PASSPHRASE among the live site's variables. On
-      this Mac's preview the page opens without one.
+      Until it is set the page only says "This page is not set up". Generate a passphrase (in the
+      terminal: openssl rand -base64 18), add the line OWNER_PASSPHRASE=<the passphrase> to
+      website/.env.local on this Mac and reload /development. Add AUTH_SECRET there as well
+      (openssl rand -base64 48) so that a restart of the site does not sign you out. On the live
+      site set both among the site's variables. Never paste either one in the chat.
     blocks: []
 
 # `items` are roadmap ids; the page shows how many are done.
@@ -419,6 +425,30 @@ issues:
       without converting, so a lead priced in yen gets the full economics score for a few
       thousand yen. Found on 2026-12-05 with the Tokyo leads; until fixed, read the ranking of
       leads priced outside euro, pound and dollar by hand.
+  - id: A-08
+    title: The door scanner's staff cookie is signed with the PIN alone
+    severity: medium
+    area: site
+    status: open
+    note: >-
+      website/backend/services/scan.ts (lines 23-26). Someone who copies one staff cookie can find
+      the PIN by trying values on their own computer. Found in the security review of 2026-12-05;
+      the fix is the one made for the owner's cookie: sign with the server key (AUTH_SECRET).
+  - id: A-09
+    title: Sign-in attempt limits trust an address the caller can send, and have no overall cap
+    severity: low
+    area: site
+    status: open
+    note: >-
+      website/backend/http.ts (lines 83-86) reads the address from X-Forwarded-For; the owner's
+      page and the staff PIN count attempts per address. On Vercel the header is said to be
+      overwritten (not checked on 2026-12-05); on another host a script could guess without limit.
+  - id: A-10
+    title: The server log gets a line on every request while the Development page is not set up
+    severity: low
+    area: site
+    status: open
+    note: website/backend/services/devboard.ts, logNotSetUp. Harmless, but it can fill the log.
 
 # Newest first.
 decisions:
