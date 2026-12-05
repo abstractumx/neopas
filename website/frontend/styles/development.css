@@ -1,0 +1,106 @@
+/* The owner's Development page (/development). Tokens only: no colour value of its own.
+   Imported by that page alone, so none of it reaches the public pages. */
+
+/* ---------- header ---------- */
+.dev-head { padding-block: var(--s7) var(--s4); }
+.dev-head > * + * { margin-top: var(--s4); }
+.dev-head__top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s5); }
+.dev-head__summary { max-width: 70ch; font-size: var(--text-lg); font-weight: 300; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.dev-head__meta { color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.dev-mono { font-family: var(--font-mono); font-size: 0.92em; }
+.dev-command { display: inline-block; margin-top: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); overflow-wrap: anywhere; }
+
+.dev-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: var(--s4) var(--s5); padding-block: var(--s4); border-block: 1px solid var(--line); }
+.dev-totals dd { margin-top: var(--s1); font-size: var(--text-lg); font-weight: 300; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* ---------- index of the sections on the page ---------- */
+.dev-index { display: flex; flex-wrap: wrap; gap: 0 var(--s5); }
+.dev-index a { display: inline-block; padding-block: var(--s2); color: var(--text-muted); font-size: var(--text-sm); text-decoration: none; white-space: nowrap; transition: color var(--fast) var(--ease); }
+.dev-index a:hover { color: var(--text); }
+.dev-index__n { margin-left: var(--s1); font-variant-numeric: tabular-nums; color: var(--accent); }
+
+/* ---------- sections ---------- */
+.dev-section { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px solid var(--line); scroll-margin-top: var(--s4); }
+.dev-section__intro { margin-top: var(--s2); color: var(--text-muted); font-size: var(--text-sm); }
+.dev-group { margin-top: var(--s5); }
+.dev-group__n { margin-left: var(--s2); font-variant-numeric: tabular-nums; }
+.dev-list { margin-top: var(--s3); border-top: 1px solid var(--line); }
+/* the next section or group starts with its own hairline: no second one under the last entry */
+.dev-list > li:last-child { border-bottom: 0; }
+
+/* one entry: id, title, tags on the first line; the rest below */
+.dev-item { padding-block: var(--s4); border-bottom: 1px solid var(--line); }
+.dev-item__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); }
+.dev-item__id { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
+.dev-item__title { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
+.dev-item__meta { margin-top: var(--s1); color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.dev-item .tags { margin-top: var(--s2); }
+.dev-text { max-width: 72ch; margin-top: var(--s2); white-space: pre-line; overflow-wrap: anywhere; }
+.dev-text--muted { color: var(--text-muted); font-size: var(--text-sm); }
+.dev-refs { margin-top: var(--s2); font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+.dev-refs .label { margin-right: var(--s2); }
+.dev-refs__one + .dev-refs__one::before { content: " · "; }
+.dev-bullets { margin-top: var(--s2); padding-left: 1.2em; list-style: disc; color: var(--text-muted); font-size: var(--text-sm); }
+.dev-bullets li { overflow-wrap: anywhere; }
+
+/* tags: the status of a thing, in the site's three functional colours (two classes, so these
+   win over .tag in base.css whichever stylesheet loads first) */
+.tag.dev-tag--wrap { white-space: normal; overflow-wrap: anywhere; }
+.tag.dev-tag--in_progress, .tag.dev-tag--medium { color: var(--accent); }
+.tag.dev-tag--blocked, .tag.dev-tag--high { color: var(--danger); }
+.tag.dev-tag--done { color: var(--success); }
+.dev-item--done .dev-item__title, .dev-item--done .dev-text { color: var(--text-muted); }
+.dev-item--done { opacity: 0.7; }
+
+/* ---------- waiting on you: the one block that must not be missed ---------- */
+.dev-waiting { margin-top: var(--s6); padding: var(--s5); border: 1px solid var(--accent); border-radius: var(--radius); background: var(--surface); }
+.dev-waiting .dev-list { border-top-color: var(--line-strong); }
+.dev-waiting .dev-item { border-bottom-color: var(--line-strong); }
+.dev-waiting .dev-item:last-child { padding-bottom: 0; border-bottom: 0; }
+.dev-waiting .dev-item__title { font-size: var(--text-lg); line-height: 1.3; }
+.dev-links { margin-top: var(--s3); }
+.dev-links li + li { margin-top: var(--s1); }
+.dev-links a { color: var(--accent); font-size: var(--text-sm); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.dev-links a:hover { color: var(--text); }
+.dev-links span { color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+/* ---------- milestones: done / total ---------- */
+.dev-bar { display: block; max-width: 240px; height: 2px; margin-top: var(--s2); background: var(--line-strong); }
+.dev-bar > span { display: block; height: 100%; background: var(--accent); }
+
+/* ---------- sprints: lines added and removed ---------- */
+.dev-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dev-plus { color: var(--success); }
+.dev-minus { color: var(--danger); }
+
+/* ---------- closed issues, folded away ---------- */
+.dev-closed { margin-top: var(--s4); }
+.dev-closed summary { padding-block: var(--s2); color: var(--text-muted); font-size: var(--text-sm); cursor: pointer; }
+.dev-closed summary:hover { color: var(--text); }
+
+/* ---------- decisions and the team: a narrow first column on a wide screen ---------- */
+.dev-pair { display: grid; gap: var(--s1) var(--s5); padding-block: var(--s3); border-bottom: 1px solid var(--line); }
+.dev-pair__key { color: var(--text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dev-pair__key--name { color: var(--text); font-family: var(--font-mono); }
+.dev-pair__value { max-width: 72ch; white-space: pre-line; overflow-wrap: anywhere; }
+@media (min-width: 720px) {
+  .dev-pair { grid-template-columns: 180px minmax(0, 1fr); align-items: baseline; }
+}
+
+/* ---------- how the system works ---------- */
+.dev-components { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s3); margin-top: var(--s3); }
+.dev-component { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--radius); }
+.dev-component > * + * { margin-top: var(--s2); }
+.dev-component__name { font-weight: 500; overflow-wrap: anywhere; }
+.dev-component .dev-text, .dev-component .dev-refs { margin-top: var(--s2); font-size: var(--text-sm); }
+.dev-flow { padding-block: var(--s4); border-bottom: 1px solid var(--line); }
+.dev-steps { max-width: 72ch; margin-top: var(--s2); padding-left: 1.6em; list-style: decimal; color: var(--text-muted); font-size: var(--text-sm); }
+.dev-steps li { padding-left: var(--s1); overflow-wrap: anywhere; }
+.dev-steps li + li { margin-top: var(--s1); }
+
+/* ---------- the passphrase form ---------- */
+.dev-gate .field-row { margin-top: var(--s2); }
+
+@media (max-width: 480px) {
+  .dev-waiting { margin-inline: calc(-1 * var(--s3)); padding: var(--s4); }
+}

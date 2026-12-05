@@ -1,0 +1,62 @@
+// The labels of the owner's Development page (/development), kept apart from messages.ts on
+// purpose: `m` there is imported by client components, so all of it is shipped to every visitor's
+// browser. This page is internal, behind the owner's passphrase and linked from nowhere, so its
+// labels stay on the server: import this module only from app/development/page.tsx and
+// frontend/components/development/ (server components; tests/devboard.test.ts checks it).
+// Only the page's own labels are here; its content is the snapshot the agency tools publish.
+
+export const dev = {
+  title: "Development",
+  gateIntro: "For the owner of this site. Enter the passphrase to open it.",
+  passphrase: "Passphrase",
+  open: "Open",
+  signOut: "Sign out",
+  notSetUp: "This page is not set up.",
+  empty: "No snapshot has been published yet.",
+  emptyHint: "Publish one from the agency folder with:",
+  publishCommand: "python3 tools/devboard.py publish",
+  published: "Published {time}",
+  commit: "commit {commit}",
+  commitOn: "commit {commit} on {branch}",
+  statusUpdated: "status updated {date}",
+  skippedOne: "1 entry of the snapshot does not have the expected shape and is not shown.",
+  skippedMany: "{n} entries of the snapshot do not have the expected shape and are not shown.",
+  index: "On this page",
+  sections: {
+    waiting: "Waiting on you",
+    next: "Next up",
+    progress: "In progress",
+    roadmap: "Roadmap",
+    releases: "Releases",
+    milestones: "Milestones",
+    sprints: "Recently finished",
+    issues: "Open issues",
+    decisions: "Decisions",
+    system: "How the system works",
+    team: "The team",
+  },
+  waitingIntro: "Only you can do these. Each one is holding something else up.",
+  since: "since {date}",
+  blocks: "Blocks",
+  dependsOn: "Depends on",
+  horizon: { now: "Now", next: "Next", later: "Later" },
+  status: { not_started: "Not started", in_progress: "In progress", blocked: "Blocked", done: "Done" },
+  size: "Size {size}",
+  exit: "Done when",
+  progress: "{done} of {total}",
+  commitsOne: "1 commit",
+  commitsMany: "{n} commits",
+  severity: { high: "High", medium: "Medium", low: "Low" },
+  noOpenIssues: "No open issues.",
+  closedIssues: "Closed ({n})",
+  components: "Components",
+  flows: "Flows",
+  talksTo: "Talks to",
+  errors: {
+    wrong_passphrase: "Wrong passphrase.",
+    rate_limited: "Too many attempts. Wait a few minutes and try again.",
+    not_configured: "This page is not set up.",
+    cross_site_request: "That request could not be checked. Reload the page and try again.",
+    generic: "Something went wrong. Please try again.",
+  },
+} as const;

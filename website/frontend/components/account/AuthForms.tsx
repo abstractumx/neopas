@@ -6,8 +6,9 @@ import type { OAuthProvider } from "@shared/types";
 
 type ErrorCode = keyof typeof m.auth.errors;
 
+/** `code` comes from the address (?error=...): only our own messages are looked up, never a name every object inherits. */
 export function authError(code: string): string {
-  return code in m.auth.errors ? m.auth.errors[code as ErrorCode] : m.auth.errors.generic;
+  return Object.hasOwn(m.auth.errors, code) ? m.auth.errors[code as ErrorCode] : m.auth.errors.generic;
 }
 
 export function AuthShell({ title, intro, error, notice, children }: { title: string; intro?: string; error?: string; notice?: string; children?: React.ReactNode }) {

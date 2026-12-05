@@ -1,5 +1,7 @@
 // Every user-facing string of the web UI, in one place. To add a language, add a sibling
 // object with the same keys and pick it in `messages()`. English only for now.
+// All of this reaches every visitor's browser (client components import `m`), so nothing
+// internal belongs here: the owner's own page keeps its labels in messages.development.ts.
 
 const en = {
   site: {
