@@ -423,6 +423,12 @@ issues:
 # Newest first.
 decisions:
   - date: 2026-12-05
+    decision: >-
+      All the leads scouted on 2026-12-05 (London, Manchester, Tokyo, Spanish islands, Florida) go
+      on the site as Discover listings, E11EVEN Miami included, and their addresses into the
+      Business Contact file. Leads without a date confirmed on the organiser's own site stay off
+      the site (rules 3 and 4).
+  - date: 2026-12-05
     decision: The Development page is on the website only, for the owner; nothing of it is in the app.
   - date: 2026-12-05
     decision: Events saved in the app stay on the phone and are forgotten when the account is deleted.

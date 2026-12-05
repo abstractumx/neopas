@@ -21,6 +21,6 @@ source_urls:
 status: new
 found_on: 2026-12-05
 verified_on: 2026-12-05
-discover: no               # name, date, city and link are confirmed on the official site; held back for the owner to decide, because the venue is widely known as much for late-night adult entertainment as for music (general knowledge, not stated on its site)
+discover: yes              # owner's decision in chat, 2026-12-05 ("inserisci tutto"): shown as a Discover listing. The scout had held it back because the venue is widely known as much for late-night adult entertainment as for music (general knowledge, not stated on its site); name, date, city and link are confirmed on the official site
 ---
 Downtown's 24-hour, 21+ club, a 20,000-square-foot room (its About page) across the street from Club Space that mixes hip-hop concerts with big-name DJ sets and its own stage shows. It has already put its first Miami Music Week 2027 night on sale, Wednesday 24 March, with the artist still to be announced, which is why it is recorded now. It sells only through its own site and Speakeasy and refuses tickets bought anywhere else, and it publishes no business contact, so an agreement looks unlikely; treat it as a Music Week date to watch rather than a partner to chase.

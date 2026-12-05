@@ -7,16 +7,31 @@ Written on 2026-12-05 from the contact_email of each file in knowledge/leads/
 Every address is a public business, partnerships, press or information address
 published on the organiser's official site. Messages are written and sent by the owner.
 
-Listed in the app: 101   with an e-mail: 67   without: 34
+Listed in the app: 160   with an e-mail: 106   without: 54
 
 ==============================================================================
-1. LISTED IN THE APP, WITH AN E-MAIL (67)
+1. LISTED IN THE APP, WITH AN E-MAIL (106)
 ==============================================================================
+
+ageHa 25th Anniversary
+  festival, Tokyo (JP), 2027-01-30 to 2027-01-31
+  e-mail: info@ageha.com
+  site:   https://www.ageha.com/ageHa25thAnniversary/
 
 Airbeat One Festival
   festival, Neustadt-Glewe (DE), 2027-07-07 to 2027-07-11
   e-mail: info@airbeat-one.de
   site:   https://airbeat-one.de/en/
+
+All Points East
+  festival, London (GB), 2027-08-20 to 2027-08-27
+  e-mail: sponsorship@allpointseastfestival.com
+  site:   https://www.allpointseastfestival.com/
+
+Amber's
+  club, Manchester (GB), 2027-02-19
+  e-mail: info@ambers.club
+  site:   https://ambers.club/
 
 Audioriver
   festival, Lodz (PL), 2027-07-09 to 2027-07-11
@@ -33,6 +48,11 @@ Bass Coast
   e-mail: info@basscoast.ca
   site:   https://basscoast.ca/
 
+BCM Mallorca
+  club, Magaluf (ES), 2026-12-25
+  e-mail: eventos.bcm@grupocursach.com
+  site:   https://bcmmallorca.com/
+
 Beats for Love
   festival, Ostrava (CZ), 2027-07-02 to 2027-07-05
   e-mail: info@b4l.cz
@@ -48,10 +68,40 @@ Beyond Wonderland SoCal
   e-mail: partnerships@insomniac.com
   site:   https://socal.beyondwonderland.com/
 
+Body Movements
+  festival, London (GB), 2027-08-29
+  e-mail: info@bodymovements.co.uk
+  site:   https://bodymovements.co.uk/
+
+Breakaway Tampa
+  festival, Tampa (US), 2027-04-16 to 2027-04-17
+  e-mail: partner@teambreakaway.com
+  site:   https://www.breakawayfestival.com/festival/tampa-2027
+
+Brooklyn Pacha
+  club, Brooklyn (US), 2027-01-01 to 2027-01-02
+  e-mail: community@pacha-nyc.com
+  site:   https://brooklynpacha.com/
+
 C2C Festival
   festival, Torino (IT), 2027-10-28 to 2027-10-31
   e-mail: info@clubtoclub.it
   site:   https://clubtoclub.it/
+
+CIRCUS TOKYO
+  club, Tokyo (JP), 2026-12-31 to 2027-01-01
+  e-mail: info@circus-tokyo.jp
+  site:   https://circus-tokyo.jp/
+
+Club Space
+  club, Miami (US), 2026-12-11
+  e-mail: partnerships@clubspace.com
+  site:   https://www.clubspace.com/
+
+Colour Factory
+  club, London (GB), 2026-12-31
+  e-mail: info@colourfactory.com
+  site:   https://www.colourfactory.com/
 
 Countdown NYE
   festival, San Bernardino (US), 2026-12-31 to 2027-01-01
@@ -67,6 +117,16 @@ CYØN Festival
   festival, Paphos (CY), 2027-08-06 to 2027-08-08
   e-mail: official.technotide@gmail.com
   site:   https://techno-tide.com/e/cyon/
+
+DAER Nightclub
+  club, Hollywood (US), 2026-12-31
+  e-mail: info@hardrocknightlife.com
+  site:   https://www.hardrocknightlife.com/
+
+DC10 Ibiza
+  club, Sant Josep de sa Talaia (ES), 2027-01-01
+  e-mail: info@dc10ibiza.com
+  site:   https://dc10ibiza.com/
 
 Decadence Arizona
   festival, Avondale (US), 2026-12-30 to 2026-12-31
@@ -93,6 +153,16 @@ Dour Festival
   e-mail: hello@dourfestival.eu
   site:   https://www.dourfestival.eu/en/
 
+Drumsheds
+  club, London (GB), 2027-01-02
+  e-mail: partnerships@broadwicklive.com
+  site:   https://drumshedslondon.com/
+
+E1 London
+  club, London (GB), 2026-12-31
+  e-mail: info@e1ldn.co
+  site:   https://www.e1ldn.co/
+
 EDC Las Vegas
   festival, Las Vegas (US), 2027-05-14 to 2027-05-23
   e-mail: partnerships@insomniac.com
@@ -118,10 +188,20 @@ Electric Love Festival
   e-mail: info@electriclove.at
   site:   https://www.electriclove.at/en/
 
+Elsewhere
+  club, Brooklyn (US), 2027-01-01
+  e-mail: sponsorships@elsewhere.club
+  site:   https://www.elsewhere.club/
+
 Extrema
   festival, Houthalen-Helchteren (BE), 2027-05-14 to 2027-05-16
   e-mail: info@extrema.be
   site:   https://www.extrema.be/
+
+Factory Town
+  club, Miami (US), 2026-12-31
+  e-mail: partnerships@insomniac.com
+  site:   https://www.factorytown.com/
 
 Field Day
   festival, Sydney (AU), 2027-01-01
@@ -133,15 +213,40 @@ Flow Festival
   e-mail: office@flowfestival.com
   site:   https://www.flowfestival.com/en/
 
+FOLD
+  club, London (GB), 2027-01-01
+  e-mail: info@fold.london
+  site:   https://www.fold.london/
+
+Forbidden Kingdom
+  festival, Orlando (US), 2027-04-23 to 2027-04-25
+  e-mail: partnerships@insomniac.com
+  site:   https://www.forbiddenkingdomfestival.com/
+
 Hideout Festival
   festival, Novalja (HR), 2027-06-29 to 2027-07-02
   e-mail: partnerships@hideoutfestival.com
   site:   https://hideoutfestival.com/
 
+Joshua Brooks
+  club, Manchester (GB), 2026-12-11
+  e-mail: hello@joshuabrooks.co.uk
+  site:   https://joshuabrooks.co.uk/
+
 Kosmika
   festival, Koue Bokkeveld (ZA), 2026-12-30 to 2027-01-02
   e-mail: info@kosmika.co.za
   site:   https://kosmika.co.za/
+
+Krankbrother Finsbury Park
+  festival, London (GB), 2027-07-31 to 2027-08-06
+  e-mail: info@krankbrother.com
+  site:   https://krankbrother.com/
+
+Le Bain
+  club, New York (US), 2026-12-27
+  e-mail: lebain@standardhotels.com
+  site:   https://www.lebainnewyork.com/
 
 Let It Roll
   festival, Most (CZ), 2027-08-05 to 2027-08-07
@@ -153,6 +258,11 @@ Liquicity Cape Town
   e-mail: events@liquicity.com
   site:   https://liquicity.com/events/liquicity-cape-town-2027/
 
+Locker at New Century
+  club, Manchester (GB), 2026-12-11
+  e-mail: hello@newcenturymcr.com
+  site:   https://newcenturymcr.com/space/locker/
+
 Lollapalooza Chile
   festival, Santiago (CL), 2027-03-12 to 2027-03-14
   e-mail: info@lotuspro.cl
@@ -163,6 +273,16 @@ Lost Paradise
   e-mail: hello@lostparadise.com.au
   site:   https://www.lostparadise.com.au/
 
+M2 Miami
+  club, Miami Beach (US), 2026-12-11
+  e-mail: info@m2miami.com
+  site:   https://www.m2miami.com/
+
+Mallorca Live Occident
+  festival, Calvià (ES), 2027-06-11 to 2027-06-13
+  e-mail: info@mallorcalivemusic.com
+  site:   https://mallorcalivefestival.com/
+
 Mayday
   festival, Dortmund (DE), 2027-04-30 to 2027-05-01
   e-mail: brandpartner@i-motion.ag
@@ -172,6 +292,16 @@ Medusa Sunbeach Festival
   festival, Cullera (ES), 2027-08-13 to 2027-08-16
   e-mail: info@medusasunbeach.com
   site:   https://www.medusasunbeach.com/
+
+Monkey Beach Club
+  club, Costa Adeje (ES), 2026-12-31
+  e-mail: info@grupomonkey.com
+  site:   https://www.monkeybeachclub.com/
+
+Moovin Festival
+  festival, Stockport (GB), 2027-06-11 to 2027-06-13
+  e-mail: info@moovin-festival.com
+  site:   https://www.moovinfestival.com/
 
 Movement Music Festival
   festival, Detroit (US), 2027-05-29 to 2027-05-31
@@ -208,6 +338,11 @@ Origin Festival
   e-mail: hello@originfestival.com
   site:   https://originfestival.com/
 
+Pacha Ibiza
+  club, Ibiza (ES), 2026-12-31
+  e-mail: info@pacha.com
+  site:   https://pacha.com/
+
 Parookaville
   festival, Weeze (DE), 2027-07-16 to 2027-07-18
   e-mail: partner@parookaville.com
@@ -222,6 +357,11 @@ Primavera Sound Porto
   festival, Porto (PT), 2027-06-10 to 2027-06-13
   e-mail: info@primaverasoundporto.com
   site:   https://www.primaverasound.com/en/porto
+
+Public Records
+  club, Brooklyn (US), 2026-12-31
+  e-mail: hello@publicrecords.nyc
+  site:   https://publicrecords.nyc/
 
 Rave on Snow
   festival, Saalbach (AT), 2026-12-10 to 2026-12-13
@@ -268,15 +408,45 @@ Starlight Festival
   e-mail: info@starlight-festival.org
   site:   https://starlight-festival.org/
 
+Studio 338
+  club, London (GB), 2026-12-31
+  e-mail: info@studio338.co.uk
+  site:   https://www.studio338.co.uk/
+
+Sunset On The River
+  festival, Tampa (US), 2027-02-20 to 2027-02-21
+  e-mail: info@sunsetotr.com
+  site:   https://sunsetotr.com/
+
 Sziget Festival
   festival, Budapest (HU), 2027-08-10 to 2027-08-14
   e-mail: partner@sziget.hu
   site:   https://szigetfestival.com/en/
 
+Teletech
+  club, Manchester (GB), 2027-02-12
+  e-mail: contact@teletech.events
+  site:   https://www.teletech.events/
+
 Terminal V Festival
   festival, Glasgow (GB), 2027-06-04 to 2027-06-06
   e-mail: partnerships@terminalv.co.uk
   site:   https://terminalv.co.uk/festival
+
+The Bridge: Noisia
+  festival, London (GB), 2027-07-30
+  e-mail: info@lwe.events
+  site:   https://www.thebridge.events/noisia
+
+The RITZ Ybor
+  club, Tampa (US), 2026-12-31
+  e-mail: help@theritzybor.com
+  site:   https://www.theritzybor.com/
+
+The Vanguard
+  club, Orlando (US), 2026-12-11
+  e-mail: info@thevanguard.live
+  site:   https://thevanguard.live/
 
 Time Warp
   festival, Mannheim (DE), 2027-04-03 to 2027-04-03
@@ -313,6 +483,21 @@ UNUM Festival
   e-mail: sponsorship@unumfestival.com
   site:   https://www.unumfestival.com/
 
+Ushuaïa Ibiza
+  club, Sant Josep de sa Talaia (ES), 2027-06-01
+  e-mail: contact@ushuaiaibiza.com
+  site:   https://www.theushuaiaexperience.com/en/club
+
+Wasteland Orlando
+  festival, Orlando (US), 2027-02-05 to 2027-02-06
+  e-mail: partnerships@insomniac.com
+  site:   https://orlando.wastelandfest.com/
+
+We Belong Here Miami
+  festival, Miami (US), 2027-02-26 to 2027-02-28
+  e-mail: community@webelonghere.world
+  site:   https://www.webelonghere.world/miami/
+
 We Love Green
   festival, Paris (FR), 2027-06-04 to 2027-06-06
   e-mail: partenariat@welovegreen.fr
@@ -338,10 +523,20 @@ Wolfkop Weekender
   e-mail: info@wolfkopweekender.co.za
   site:   https://wolfkopweekender.com/
 
+WOMB
+  club, Tokyo (JP), 2026-12-31 to 2027-01-01
+  e-mail: reservation@womb.co.jp
+  site:   https://www.womb.co.jp/
+
 World Club Dome
   festival, Frankfurt (DE), 2027-06-04 to 2027-06-06
   e-mail: friends@worldclubdome.com
   site:   https://www.worldclubdome.com/
+
+XOYO
+  club, London (GB), 2026-12-31
+  e-mail: info@xoyo.co.uk
+  site:   https://www.xoyo.co.uk/
 
 Your Paradise Maldives
   festival, Baa Atoll (MV), 2027-04-21 to 2027-04-26
@@ -349,13 +544,17 @@ Your Paradise Maldives
   site:   https://www.yourparadise.com/
 
 ==============================================================================
-2. LISTED IN THE APP, NO E-MAIL PUBLISHED (34)
+2. LISTED IN THE APP, NO E-MAIL PUBLISHED (54)
    No business address was found on the official site: use the site's contact page.
 ==============================================================================
 
 Afrobiza Music Festival
   festival, Johannesburg (ZA), 2026-12-12 to 2026-12-12
   site:   https://www.howler.co.za/events/afrobiza-music-festival-12-december-2026-ae1a
+
+Akasha Ibiza
+  club, Santa Eulalia del Río (ES), 2026-12-31
+  site:   https://akashaibiza.com/
 
 Baum Festival
   festival, Bogota (CO), 2027-02-12 to 2027-02-13
@@ -373,6 +572,10 @@ Caprices Festival
   festival, Gstaad (CH), 2027-03-12 to 2027-03-21
   site:   https://capricesfestival.com/
 
+Chris Stassy All Day Long
+  festival, Manchester (GB), 2027-08-07
+  site:   https://thewarehouseproject.com/events/chris-stassy-all-day-long-platt-fields-park/
+
 CRSSD Festival Spring
   festival, San Diego (US), 2027-03-13 to 2027-03-14
   site:   https://www.crssdfest.com/
@@ -385,6 +588,10 @@ Dreamstate Sydney
   festival, Sydney (AU), 2027-02-06
   site:   https://eventflo.io/event/dreamstate-sydney-2027
 
+E11EVEN Miami
+  club, Miami (US), 2027-03-24
+  site:   https://www.11miami.com/
+
 EDC Mexico
   festival, Mexico City (MX), 2027-02-19 to 2027-02-21
   site:   https://mexico.edc.com/
@@ -393,13 +600,45 @@ EDC Thailand
   festival, Phuket (TH), 2026-12-18 to 2026-12-20
   site:   https://thailand.edc.com/
 
+ENTER SHIBUYA
+  club, Tokyo (JP), 2026-12-12
+  site:   https://entershibuya.com/
+
+Ether
+  club, Hudson (US), 2026-12-31 to 2027-01-01
+  site:   https://www.pocketbookhudson.com/gatherings
+
+fabric
+  club, London (GB), 2026-12-31
+  site:   https://www.fabriclondon.com/
+
 Festival Estereo Picnic
   festival, Bogota (CO), 2027-03-19 to 2027-03-21
   site:   https://www.festivalestereopicnic.com/
 
+Field Day
+  festival, London (GB), 2027-05-29
+  site:   https://fielddayfestivals.com/
+
+GALA Festival
+  festival, London (GB), 2027-05-28 to 2027-05-30
+  site:   https://thisisgala.co.uk/
+
 GMO SONIC
   festival, Saitama (JP), 2027-04-03 to 2027-04-04
   site:   https://sonic.gmo/
+
+Good Room
+  club, Brooklyn (US), 2027-01-01
+  site:   https://www.goodroombk.com/
+
+H0L0
+  club, Queens (US), 2026-12-19
+  site:   https://h0l0.nyc/
+
+Hidden
+  club, Manchester (GB), 2027-01-01
+  site:   https://www.hiddenmcr.com/
 
 ILESONIQ
   festival, Montreal (CA), 2027-08-07 to 2027-08-08
@@ -417,6 +656,10 @@ Lights All Night
   festival, Dallas (US), 2026-12-30 to 2026-12-31
   site:   https://lightsallnight.com/
 
+LIV Nightclub
+  club, Miami Beach (US), 2026-12-12
+  site:   https://www.livnightclub.com/miami/
+
 Lollapalooza Argentina
   festival, San Isidro (AR), 2027-03-12 to 2027-03-14
   site:   https://www.lollapaloozaar.com/
@@ -424,6 +667,14 @@ Lollapalooza Argentina
 Lollapalooza Brasil
   festival, Sao Paulo (BR), 2027-03-19 to 2027-03-21
   site:   https://www.lollapaloozabr.com/
+
+MIDNIGHT EAST
+  club, Tokyo (JP), 2026-12-12
+  site:   https://shibuya-o.com/east/club/
+
+Ministry of Sound
+  club, London (GB), 2026-12-31
+  site:   https://ministryofsound.com/
 
 Northern Bass
   festival, Kaiwaka (NZ), 2026-12-30 to 2026-12-31
@@ -433,6 +684,14 @@ Orah Festival
   festival, Ceres (ZA), 2026-12-17 to 2026-12-20
   site:   https://www.howler.events/orahfestival2026
 
+Papagayo Tenerife
+  club, Playa de las Américas (ES), 2026-12-31
+  site:   https://papagayotenerife.com/
+
+Parklife
+  festival, Manchester (GB), 2027-07-10 to 2027-07-11
+  site:   https://parklife.uk.com/
+
 Primavera Sound Barcelona
   festival, Barcelona (ES), 2027-06-02 to 2027-06-06
   site:   https://www.primaverasound.com/en/barcelona
@@ -440,6 +699,10 @@ Primavera Sound Barcelona
 Rainbow Disco Club
   festival, Higashiizu (JP), 2027-04-16 to 2027-04-18
   site:   https://www.rainbowdiscoclub.com/
+
+Signal
+  club, Brooklyn (US), 2026-12-31 to 2027-01-02
+  site:   https://www.signalnyc.club/
 
 Sunburn Festival
   festival, Mumbai (IN), 2026-12-18 to 2026-12-19
@@ -452,6 +715,10 @@ Sónar Istanbul
 The Town
   festival, Sao Paulo (BR), 2027-09-04 to 2027-09-12
   site:   https://thetown.com.br/pt/
+
+The Warehouse Project
+  club, Manchester (GB), 2026-12-31
+  site:   https://thewarehouseproject.com/
 
 Tomorrowland Winter
   festival, Alpe d'Huez (FR), 2027-03-20 to 2027-03-27
@@ -485,14 +752,27 @@ XXXPERIENCE
   festival, Curitiba (BR), 2027-05-22
   site:   https://xxxperience.com.br/
 
+Z MARUYAMA
+  club, Tokyo (JP), 2026-12-12 to 2026-12-13
+  site:   https://z-maruyama.jp/
+
 Zamna Giza
   festival, Giza (EG), 2027-05-21 to 2027-05-21
   site:   https://zamnafestival.com/events/zamna-giza-2027
 
+ZEROTOKYO
+  club, Tokyo (JP), 2026-12-31
+  site:   https://zerotokyo.jp/
+
 ==============================================================================
-3. ON FILE BUT NOT SHOWN IN THE APP, WITH AN E-MAIL (7)
+3. ON FILE BUT NOT SHOWN IN THE APP, WITH AN E-MAIL (14)
    Upcoming events kept internal (for example a date or town still to be confirmed).
 ==============================================================================
+
+Amnesia Ibiza
+  club, San Rafael (ES), 2027 dates not announced yet
+  e-mail: marketing@amnesia.es
+  site:   https://www.amnesia.es/
 
 Dekmantel Festival
   festival, Amsterdam (NL), 2027-07-30 to 2027-08-01
@@ -504,6 +784,26 @@ Igloofest Montreal
   e-mail: info@igloofest.ca
   site:   https://igloofest.ca/en
 
+Kemistry Nightclub
+  club, Fort Lauderdale (US), 2027-01-15
+  e-mail: info@kemistrynightclub.com
+  site:   https://kemistrynightclub.com/
+
+Nowadays
+  club, Queens (US), 2026-12-12
+  e-mail: hello@nowadays.nyc
+  site:   https://nowadays.nyc/
+
+O Beach Ibiza
+  club, Sant Antoni de Portmany (ES), 2027-04-30
+  e-mail: marketing@obeachibiza.com
+  site:   https://www.obeachibiza.com/
+
+Paragon
+  club, Brooklyn (US), 2026-12-31
+  e-mail: booking@paragonbroadway.com
+  site:   https://www.paragonbroadway.com/
+
 Polifonic Festival
   festival, Valle d'Itria (IT), 2027-07-21 to 2027-07-25
   e-mail: hello@polifonic.it
@@ -514,10 +814,20 @@ Rampage Open Air
   e-mail: info@rampage.be
   site:   https://www.rampageopenair.eu/
 
+[UNVRS]
+  club, San Rafael (ES), 2027 dates not announced yet
+  e-mail: contact@unvrs.com
+  site:   https://www.unvrs.com/
+
 VELD Music Festival
   festival, Toronto (CA), 2027-07-30 to 2027-08-01
   e-mail: info@veldmusicfestival.com
   site:   https://veldmusicfestival.com/
+
+VENT
+  club, Tokyo (JP), 2026-12-31
+  e-mail: info@vent-tokyo.net
+  site:   http://vent-tokyo.net/
 
 Vortex Open Source
   festival, Ladismith (ZA), 2026-12-18 to 2026-12-20
@@ -533,43 +843,69 @@ Vortex Phoenix Festival of Fire
 E-MAIL ADDRESSES ONLY (sections 1 and 3, one per line)
 ==============================================================================
 
+info@ageha.com
 info@airbeat-one.de
+sponsorship@allpointseastfestival.com
+info@ambers.club
 media@audioriver.pl
 info@awakenings.nl
 info@basscoast.ca
+eventos.bcm@grupocursach.com
 info@b4l.cz
 info@beyondthevalley.com.au
 partnerships@insomniac.com
+info@bodymovements.co.uk
+partner@teambreakaway.com
+community@pacha-nyc.com
 info@clubtoclub.it
+info@circus-tokyo.jp
+partnerships@clubspace.com
+info@colourfactory.com
 partnerships@livenation.co.uk
 official.technotide@gmail.com
+info@hardrocknightlife.com
+info@dc10ibiza.com
 sponsors@relentlessbeats.com
 hello@dgtl-festival.com
 info@nusnus.dk
 media@djakartawarehouse.com
 hello@dourfestival.eu
+partnerships@broadwicklive.com
+info@e1ldn.co
 contact@electriccastle.ro
 info@electricforestfestival.com
 info@electriclove.at
+sponsorships@elsewhere.club
 info@extrema.be
 sponsorship@fuzzy.com.au
 office@flowfestival.com
+info@fold.london
 partnerships@hideoutfestival.com
+hello@joshuabrooks.co.uk
 info@kosmika.co.za
+info@krankbrother.com
+lebain@standardhotels.com
 info@letitroll.cz
 events@liquicity.com
+hello@newcenturymcr.com
 info@lotuspro.cl
 hello@lostparadise.com.au
+info@m2miami.com
+info@mallorcalivemusic.com
 brandpartner@i-motion.ag
 info@medusasunbeach.com
+info@grupomonkey.com
+info@moovin-festival.com
 sponsorship@movementfestival.com
 partners@namelessfestival.it
 partenariats@arty-farty.eu
 kontakt@alterart.pl
 hello@originfestival.com
+info@pacha.com
 partner@parookaville.com
 hello@pitchfestival.com.au
 info@primaverasoundporto.com
+hello@publicrecords.nyc
 info@raveonsnow.com
 hello@rhythmandvines.co.nz
 info@rhythmandalps.co.nz
@@ -579,8 +915,14 @@ partnerships@snowbombing.com
 sonar@sonar.es
 contact@soundscapes.me
 info@starlight-festival.org
+info@studio338.co.uk
+info@sunsetotr.com
 partner@sziget.hu
+contact@teletech.events
 partnerships@terminalv.co.uk
+info@lwe.events
+help@theritzybor.com
+info@thevanguard.live
 office@cosmopop.biz
 press@tomorrowland.com
 info@ultramusicfestival.com
@@ -588,15 +930,26 @@ info@universoparalello.org
 ask@untold.com
 ask@untold.ae
 sponsorship@unumfestival.com
+contact@ushuaiaibiza.com
+community@webelonghere.world
 partenariat@welovegreen.fr
 info@welovesummer.co.za
 hello@wildlandsfestival.com.au
 info@wolfkopweekender.co.za
+reservation@womb.co.jp
 friends@worldclubdome.com
+info@xoyo.co.uk
 hello@yourparadise.com
+marketing@amnesia.es
 press@dekmantel.com
 info@igloofest.ca
+info@kemistrynightclub.com
+hello@nowadays.nyc
+marketing@obeachibiza.com
+booking@paragonbroadway.com
 hello@polifonic.it
 info@rampage.be
+contact@unvrs.com
 info@veldmusicfestival.com
+info@vent-tokyo.net
 info@vortextrance.co.za
