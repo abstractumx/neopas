@@ -147,9 +147,18 @@ def cmd_demo_venue(args):
                     "still_needed": (account.get("requirements") or {}).get("currently_due", [])})
     if not account_id:
         country = args.country or call("GET", "/account").get("country")
-        account_id = call("POST", "/accounts", form={
-            "type": "express", "country": country, "capabilities[transfers][requested]": "true",
-            "business_profile[name]": "NEOPAS demo venue (test)", "metadata[purpose]": "demo"})["id"]
+        try:
+            account_id = call("POST", "/accounts", form={
+                "type": "express", "country": country, "capabilities[transfers][requested]": "true",
+                "business_profile[name]": "NEOPAS demo venue (test)", "metadata[purpose]": "demo"})["id"]
+        except ApiError as err:
+            if "signed up for Connect" in err.body:
+                state["connect_signup_needed"] = True
+                save_state(state)
+                die("Stripe refused: Connect's sign-up is not finished on this Stripe account, so no venue account can be "
+                    f"created. Finish it in the dashboard (Connect → Get started), then run this again: https://dashboard.stripe.com/connect")
+            raise
+        state.pop("connect_signup_needed", None)
         state["demo_account"] = account_id
         save_state(state)
         log_action("stripe", "account.create", {"purpose": "demo venue (test mode)", "account": account_id})
@@ -184,17 +193,25 @@ def cmd_listen(args):
     Stripe cannot call a computer at home, so its own helper (`stripe`, logged in once by the owner
     with `stripe login`) fetches the events and hands them to the site. Runs until stopped.
     """
-    exe = shutil.which("stripe") or die("Stripe's helper is not installed. Run: brew install stripe/stripe-cli/stripe  and then: stripe login")
+    exe = shutil.which("stripe") or die("Stripe's helper is not installed. Run: brew install stripe/stripe-cli/stripe")
     if urllib.parse.urlparse(args.to).hostname not in ("localhost", "127.0.0.1"):
         die("listen refused: it only forwards to a site on this computer (http://localhost:...).")
-    probe = subprocess.run([exe, "listen", "--print-secret"], capture_output=True, text=True, timeout=120)
+    load_env()
+    key = os.environ.get("STRIPE_KEY", "")
+    env = dict(os.environ)
+    if key:
+        # The helper uses the agency's test key (passed in its environment, never printed): no `stripe login`.
+        if _key_kind(key)[1] != "test":
+            die("listen refused: STRIPE_KEY is not a test key. The local listener is for test mode only.")
+        env["STRIPE_API_KEY"] = key
+    probe = subprocess.run([exe, "listen", "--print-secret"], capture_output=True, text=True, timeout=120, env=env)
     secret = probe.stdout.strip().splitlines()[-1] if probe.stdout.strip() else ""
     if probe.returncode != 0 or not secret.startswith("whsec_"):
         die("Stripe's helper is not logged in or could not reach Stripe. Run: stripe login   (" + probe.stderr.strip()[:200] + ")")
     set_site_env("STRIPE_WEBHOOK_SECRET", secret)
     log_action("stripe", "webhook.listen", {"forward_to": args.to, "mode": "test"})
     print(f"Signing secret saved to website/.env.local (restart the site once). Forwarding test events to {args.to} ...", flush=True)
-    os.execv(exe, [exe, "listen", "--forward-to", args.to, "--events", ",".join(LISTEN_EVENTS)])
+    os.execve(exe, [exe, "listen", "--forward-to", args.to, "--events", ",".join(LISTEN_EVENTS)], env)
 
 
 # ---- Guided Stripe setup ------------------------------------------------------------------
@@ -310,8 +327,11 @@ def _setup_steps(key_mode, allow_live=False):
         ok_connect = step("connect", "Connect (pay venues, keep the commission)", "waiting", "Needs step 1.", connect_do, connect_links)
     else:
         try:
-            call("GET", "/accounts", params={"limit": 1})
-            ok_connect = step("connect", "Connect (pay venues, keep the commission)", "ok", "Stripe lets this account manage venue accounts.", "", [])
+            listed = call("GET", "/accounts", params={"limit": 1}).get("data") or []
+            if not listed and load_state().get("connect_signup_needed"):
+                raise ApiError(400, "Stripe refused to create a venue account: Connect's sign-up is not finished")
+            ok_connect = step("connect", "Connect (pay venues, keep the commission)", "ok",
+                              "Venue accounts exist." if listed else "Stripe lets this account manage venue accounts (confirmed when the first one is created, step 5).", "", [])
         except ApiError as err:
             ok_connect = step("connect", "Connect (pay venues, keep the commission)", "todo",
                               f"Connect is not enabled yet ({err.status}).", connect_do, connect_links)
@@ -421,9 +441,16 @@ def cmd_setup(args):
                     + ". Put the Secret key (sk_test_…) there first: see step 1.")
             if mode == "live" and not args.live:
                 die("--copy-key refused: STRIPE_KEY is a live key. Finish every test step first; add --live only when the owner says so.")
+        from_cli = bool(args.publishable_key)
+        skipped_pk = None
         if pk:
             expected = "pk_live_" if mode == "live" else "pk_test_"
-            if not pk.startswith(expected):
+            if not pk.startswith(expected) and not from_cli and args.copy_key:
+                # Card payments need only the secret key; the publishable key is for Apple Pay. Leave it out.
+                pk_kind, pk_mode = _key_kind(pk)
+                skipped_pk = f"a {pk_mode} {pk_kind} key" if pk_mode else "not a Stripe key"
+                pk = ""
+            elif not pk.startswith(expected):
                 pk_kind, pk_mode = _key_kind(pk)
                 found = (f"a {pk_mode} {pk_kind} key ({pk.split('_')[0]}_{pk_mode}_…)" if pk_mode else "not a Stripe key")
                 die(f"The publishable key must start with {expected} to match the {mode if mode != 'none' else 'test'} secret key; "
@@ -436,6 +463,9 @@ def cmd_setup(args):
             set_site_env("STRIPE_PUBLISHABLE_KEY", pk)
         log_action("site", "env.set", {"names": [n for n, on in (("STRIPE_SECRET_KEY", args.copy_key), ("STRIPE_PUBLISHABLE_KEY", bool(pk))) if on]})
         print("Saved to website/.env.local (values not shown). The site reloads it; restart it if payments still say not configured.\n")
+        if skipped_pk:
+            print(f"Not copied: STRIPE_PUBLISHABLE_KEY in .env is {skipped_pk}, not a {mode} publishable key ({'pk_live_' if mode == 'live' else 'pk_test_'}…). "
+                  "Card payments work without it; Apple Pay waits until it is fixed (https://dashboard.stripe.com/test/apikeys).\n")
     steps = _setup_steps(mode, allow_live=args.live)
     if args.json:
         return out({"mode": mode, "steps": steps, "next": next((s["id"] for s in steps if s["status"] != "ok"), None)})
