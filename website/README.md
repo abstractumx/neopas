@@ -192,28 +192,47 @@ other than `tokens.css` contains a colour value.
   (`/browse/festivals/it/milano/tonight`) so every filtered view is cacheable and needs no
   client JavaScript.
 
-## Deploying to Vercel + Neon (not done yet)
+## Deploying to Vercel + Neon
 
-1. Create a Neon project; copy the pooled connection string.
-2. Create a Vercel project for this folder (framework: Next.js, root directory: `website`). The
-   private GitHub copy of the repository is not connected to Vercel, so deploy from this Mac with the
-   Vercel CLI (`npx vercel link`, then `npx vercel --prod` in `website/`) after `npx vercel login`;
-   connecting the GitHub repository to Vercel instead is the owner's decision.
-3. Add the variables from `.env.example` in Vercel, with `DATABASE_URL` set to the Neon string and
-   `SITE_URL=https://neopas.com`. `DATABASE_URL` must also be available at build time (the home page
-   is prerendered). Never run `npm run seed` against production: the sample venues are made up.
-   For the discovery-only launch (no venue signed yet) leave the Stripe variables empty, so nothing
-   can be bought by mistake; set `APPLE_APP_BUNDLE_ID=com.neopas.tickets` for the app's Sign in with
-   Apple, and `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` so deleting an account revokes
-   Apple's tokens.
-   Generate `AUTH_SECRET` (`openssl rand -base64 48`): without it Google / Apple sign-in,
-   `/development` and the door scanner stay switched off in production.
-4. Add `neopas.com` and `www.neopas.com` under the project's Domains, and copy the records Vercel
-   shows into the domain's DNS (Squarespace → Domains → neopas.com → DNS).
-5. Deploy. The first request creates the schema from `database/migrations/`.
-6. Publish from the tools side, with `SITE_URL` and `SITE_ADMIN_TOKEN` (= the site's `ADMIN_TOKEN`)
-   in the root `.env`: `python3 tools/pay.py publish --only discover passes` while no venue is
-   signed; the full `python3 tools/pay.py publish` once venues and events are in `knowledge/`.
+Done on 2026-12-05: the site runs on the owner's Vercel project `neopas` (production address
+https://neopas.vercel.app until the domain's DNS is changed), with the Neon database that the
+Vercel project has attached (it sets `DATABASE_URL`). The private GitHub copy of the repository
+is not connected to Vercel: every deployment is made from this Mac.
+
+To deploy again (after a sprint is committed):
+
+1. From a clean copy of what is committed, never from the working folder with unfinished work:
+   `git archive HEAD website | tar -x -C <empty folder>`, copy `website/.vercel/` into it, then
+   `npx vercel deploy --prod --yes` in that copy's `website/`. `.vercelignore` keeps the local
+   database and every `.env` file out of any upload. The first request after a deploy applies new
+   migrations from `database/migrations/`. Never run `npm run seed` against production: the sample
+   venues are made up.
+2. Publish from the tools side: `python3 tools/pay.py publish --only discover passes` while no
+   venue is signed (the full `publish` once venues and events are in `knowledge/`), and
+   `python3 tools/devboard.py publish`. They go to `SITE_URL` in the root `.env`
+   (https://neopas.com): until the domain points to Vercel, name the address instead
+   (`SITE_URL=https://neopas.vercel.app python3 tools/pay.py publish …`,
+   `python3 tools/devboard.py publish --site https://neopas.vercel.app`).
+
+Settings online (`python3 tools/deploy.py status` lists them by name, never by value):
+
+- Set with `python3 tools/deploy.py env-push`: `SITE_URL=https://neopas.com`, `ADMIN_TOKEN` (the
+  tools' `SITE_ADMIN_TOKEN`), a generated `AUTH_SECRET` (without it Google / Apple sign-in,
+  `/development` and the door scanner stay switched off), `APPLE_APP_BUNDLE_ID=com.neopas.tickets`
+  for the app's Sign in with Apple, currency, time zone.
+- Left out on purpose during the discovery-only launch: every Stripe variable (nothing can be
+  bought by mistake), `STAFF_PIN` (the door scanner stays off while there is no ticket to scan),
+  the Anthropic and HubSpot keys. `env-push --with NAME` adds one when the owner asks.
+- Still to be set by the owner in `website/.env.local` and then pushed: `OWNER_PASSPHRASE` (the
+  Development page), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `APPLE_CLIENT_ID` (sign-in on
+  the website), and `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` so that deleting an
+  account revokes Apple's tokens. A changed setting takes effect at the next deployment.
+
+The domain: `neopas.com` and `www.neopas.com` are attached to the project. The owner changes the
+DNS where the domain's zone is kept (on 2026-12-05 its nameservers were WEDOS': `ns.wedos.com`
+and the like): an `A` record for `@` to `216.198.79.1`, and a `CNAME` for `www` to
+`1dada34c94669af7.vercel-dns-017.com.`; `npx vercel domains verify neopas.com` shows the
+records again and says when they are right.
 
 ## Stripe webhook
 

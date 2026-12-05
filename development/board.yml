@@ -55,8 +55,11 @@ roadmap:
     depends_on: [DEP-2]
     since: 2026-12-05
     note: >-
-      Vercel and Neon, steps in website/README.md. Uploads to Vercel already leave out the local
-      database and every .env file. neopas.com did not answer on 2026-12-05.
+      Deployed on 2026-12-05 to the owner's Vercel project with its Neon database: the site
+      answers at https://neopas.vercel.app with the 160 Discover listings, no Stripe keys and the
+      door scanner off. neopas.com and www are attached to the project; the site is "online at
+      neopas.com" once the DNS records are changed (DEP-2). Sign-in on the website (Google, Apple)
+      is not set up online yet; the app's Sign in with Apple is.
   - id: D-03
     title: First TestFlight beta of the iPhone app
     area: app
@@ -281,12 +284,13 @@ waiting_on_owner:
       - https://dashboard.stripe.com/settings/connect/platform-profile
     blocks: [D-01]
   - id: DEP-2
-    title: Vercel, Neon and the DNS of neopas.com
+    title: Point neopas.com to the site (DNS records)
     since: 2026-12-05
     how: >-
-      Sign in to Vercel and Neon (npx vercel login), set the variables Vercel asks for, and copy
-      Vercel's records into the domain's DNS at Squarespace. Steps in website/README.md,
-      "Deploying to Vercel + Neon".
+      Where the domain's DNS is kept (its nameservers were WEDOS' on 2026-12-05), set an A record
+      for @ to 216.198.79.1 and a CNAME for www to 1dada34c94669af7.vercel-dns-017.com. and remove
+      the old A record (45.147.196.161). Before doing it, read DEP-5: the privacy notice online
+      is still a placeholder. Then tell an agent, who checks the domain and republishes there.
     blocks: [D-02]
   - id: DEP-3
     title: Upload the first build to TestFlight
@@ -443,6 +447,24 @@ issues:
       website/backend/http.ts (lines 83-86) reads the address from X-Forwarded-For; the owner's
       page and the staff PIN count attempts per address. On Vercel the header is said to be
       overwritten (not checked on 2026-12-05); on another host a script could guess without limit.
+  - id: A-11
+    title: Where the online database and the site's functions run has not been chosen
+    severity: medium
+    area: site
+    status: open
+    note: >-
+      The Vercel project runs in iad1 (United States); the region of the attached Neon database
+      was not determined on 2026-12-05 (Vercel, Storage shows it). For buyers in the EU the
+      privacy notice must name the country, or both move to an EU region, which is cheapest to
+      do now, while the database holds no customer.
+  - id: A-12
+    title: The Vercel account is on the Hobby plan
+    severity: medium
+    area: site
+    status: open
+    note: >-
+      Vercel's terms keep the Hobby plan for personal, non-commercial use (to be checked against
+      their current terms). A shop that sells tickets needs the paid plan before selling.
   - id: A-10
     title: The server log gets a line on every request while the Development page is not set up
     severity: low
