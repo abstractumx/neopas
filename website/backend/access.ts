@@ -17,6 +17,7 @@ export const ACCESS = {
     "/api/auth", "/api/v1/auth",                         // the endpoints those pages use
     "/unsubscribe", "/api/unsubscribe",                  // links in e-mails already sent must keep working
     "/scan", "/api/scan",                                // door staff: protected by the staff PIN
+    "/development", "/api/development",                  // the owner's Development page: its own gate (OWNER_PASSPHRASE), like /scan
     "/api/stripe/webhook", "/api/admin",                 // machines: own signature / bearer token
     "/.well-known",
   ],
@@ -29,8 +30,9 @@ export function requireLoginToBrowse(): boolean {
 const globalStore = globalThis as unknown as { __devAuthSecret?: string };
 
 /**
- * Key for signed cookies (OAuth round trip, browse-gate pass). Sessions do not depend on it.
- * In development a random per-process key stands in when AUTH_SECRET is unset.
+ * Key for signed cookies (OAuth round trip, browse-gate pass, the owner's session on
+ * /development). Customers' sessions do not depend on it. In development a random per-process
+ * key stands in when AUTH_SECRET is unset, so those cookies end when the server restarts.
  */
 export function authSecret(): string | undefined {
   const secret = env("AUTH_SECRET");

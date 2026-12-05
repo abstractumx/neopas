@@ -121,6 +121,24 @@ export function splitGenres(v: unknown): string[] {
   return [...new Set(v.split(",").map((g) => g.trim().toLowerCase()).filter(Boolean))];
 }
 
+/**
+ * An absolute https:// address that may be printed as a link: printable ASCII only, with no
+ * credentials, quotes, angle brackets or backslashes. "Printable ASCII only" also keeps out
+ * spaces and control characters, letters of another alphabet that look like Latin ones, and
+ * invisible or direction-changing characters, so the address read is the address opened (a
+ * non-Latin name has to be written in its xn-- form, a path percent-encoded). Text written by
+ * agents is only ever linked when it passes this; anything else stays plain text.
+ */
+export function isHttpsLink(v: unknown): v is string {
+  if (typeof v !== "string" || v.length > 2000 || !v.startsWith("https://") || /[^\x21-\x7e]|["<>\\]/.test(v)) return false;
+  try {
+    const url = new URL(v);
+    return url.protocol === "https:" && !url.username && !url.password && url.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 // SoundCloud pages that are not a single track (profile tabs, playlists, site sections).
 const SOUNDCLOUD_NOT_TRACK = new Set(["sets", "likes", "tracks", "albums", "reposts", "followers", "following", "popular-tracks", "comments", "spotlight"]);
 const SOUNDCLOUD_RESERVED = new Set(["discover", "search", "stream", "you", "upload", "charts", "pages", "terms-of-use", "imprint", "jobs", "settings", "messages", "notifications"]);

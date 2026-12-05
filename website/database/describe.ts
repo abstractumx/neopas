@@ -29,6 +29,7 @@ export const TABLES: Record<string, { group: string; purpose: string }> = {
   pass_entries: { group: "Passes", purpose: "A pass ticket scanned at the door: the fee owed to the venue and whether it has been paid out." },
   rate_limits: { group: "Technical", purpose: "Counters that slow down repeated attempts (logins, checkouts)." },
   schema_migrations: { group: "Technical", purpose: "Which migration files have been applied." },
+  dev_board: { group: "Technical", purpose: "One row: the latest development snapshot published by the agency tools (`POST /api/admin/devboard`), replaced whole on every publish. Shown only on the owner's `/development` page, behind `OWNER_PASSPHRASE`; nothing public and nothing under `/api/v1` reads it. No customer data." },
 };
 const GROUPS = ["People", "Catalogue", "Purchases", "Passes", "Technical"];
 

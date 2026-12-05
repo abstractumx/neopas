@@ -460,3 +460,72 @@ export type ScanResult =
   /** A personal pass QR: the pass is valid, but there is no reservation for this event. */
   | { result: "no_reservation" }
   | { result: "unknown" };
+
+// ---------- The owner's Development page ----------
+// Website only: no /api/v1 route carries these shapes and the iPhone app does not mirror them.
+// The agency tools build one snapshot from the repository and publish it with
+// POST /api/admin/devboard; only /development, behind the owner's passphrase, shows it.
+
+export type DevHorizon = "now" | "next" | "later";
+export type DevRoadmapStatus = "not_started" | "in_progress" | "blocked" | "done";
+export type DevSize = "S" | "M" | "L";
+export type DevSeverity = "high" | "medium" | "low";
+
+/** Something only the owner can do. `links`: only entries starting with https:// become links. */
+export interface DevWaitingItem { id: string; title: string; how?: string; links?: string[]; blocks?: string[]; since?: string }
+export interface DevNextItem { id: string; title: string; why?: string; area?: string; who?: string }
+export interface DevProgressItem { id: string; title: string; area?: string; who?: string; since?: string }
+export interface DevRoadmapItem {
+  id: string;
+  title: string;
+  area: string;
+  horizon: DevHorizon;
+  status: DevRoadmapStatus;
+  size?: DevSize;
+  /** Ids of the roadmap items this one waits for. */
+  depends_on?: string[];
+  note?: string;
+}
+export interface DevRelease { product: string; version: string; status: string; date?: string; notes?: string[] }
+export interface DevMilestone { id: string; title: string; status: string; exit?: string; done?: number; total?: number }
+export interface DevSprint { id: string; title: string; date: string; commits: number; added?: number; removed?: number; areas?: string[] }
+export interface DevIssue { id: string; title: string; severity: DevSeverity; area?: string; status: "open" | "closed"; note?: string }
+export interface DevDecision { date: string; decision: string }
+export interface DevComponent { id: string; name: string; what: string; tech?: string; where?: string; talks_to?: string[] }
+export interface DevFlow { title: string; steps: string[] }
+export interface DevAgent { name: string; group: string; does: string }
+
+/**
+ * The snapshot the tools publish. Only `generated_at` is required; a section that is missing is
+ * simply not shown, and fields not listed here are ignored. Every string in it was written by an
+ * agent: it is shown as plain text, never as HTML.
+ */
+export interface DevBoardSnapshot {
+  /** ISO-8601 instant the tool built the snapshot. */
+  generated_at: string;
+  commit?: string;
+  branch?: string;
+  /** Small figures for the header, label -> value. */
+  totals?: Record<string, number | string>;
+  status?: { stage: string; summary: string; updated: string };
+  waiting_on_owner?: DevWaitingItem[];
+  next_up?: DevNextItem[];
+  in_progress?: DevProgressItem[];
+  roadmap?: DevRoadmapItem[];
+  releases?: DevRelease[];
+  milestones?: DevMilestone[];
+  sprints?: DevSprint[];
+  issues?: DevIssue[];
+  decisions?: DevDecision[];
+  system?: { components?: DevComponent[]; flows?: DevFlow[] };
+  agents?: DevAgent[];
+}
+
+/** What /development renders: the stored snapshot, checked against the shape above and put in display order. */
+export interface DevBoardDTO {
+  snapshot: DevBoardSnapshot;
+  /** ISO-8601 instant the site stored it. */
+  published_at: string;
+  /** Entries of the stored snapshot that do not have the agreed shape, and are therefore not shown. */
+  skipped: number;
+}

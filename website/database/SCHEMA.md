@@ -479,6 +479,20 @@ Indexes:
 
 ## Technical
 
+### dev_board
+
+One row: the latest development snapshot published by the agency tools (`POST /api/admin/devboard`), replaced whole on every publish. Shown only on the owner's `/development` page, behind `OWNER_PASSPHRASE`; nothing public and nothing under `/api/v1` reads it. No customer data.
+
+| Column | Type | Required | Default | Key |
+|---|---|---|---|---|
+| `id` | integer | yes | 1 | primary key |
+| `snapshot` | jsonb | yes |  |  |
+| `published_at` | timestamptz | yes | now() |  |
+
+Rules:
+
+- check: `CHECK ((id = 1))`
+
 ### rate_limits
 
 Counters that slow down repeated attempts (logins, checkouts).

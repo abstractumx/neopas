@@ -187,6 +187,10 @@ export const FORM_ROUTES = {
   "/api/account/profile": { auth: "session", fields: ["name"], checkboxes: [] },
   "/api/account/delete": { auth: "session", fields: [], checkboxes: ["confirm"] },
   "/api/account/pass-cancel": { auth: "session", fields: ["event"], checkboxes: [] },
+  // The owner's Development page (website only, never for the app): its passphrase form and its
+  // sign-out. Anyone may post; only OWNER_PASSPHRASE opens the page.
+  "/api/development/login": { auth: "public", fields: ["passphrase"], checkboxes: [] },
+  "/api/development/logout": { auth: "public", fields: [], checkboxes: [] },
 } as const satisfies Record<string, { auth: ApiAuth; fields: readonly string[]; checkboxes: readonly string[] }>;
 
 /**
@@ -200,6 +204,7 @@ export const OTHER_ROUTES: Record<string, string> = {
   "/api/admin/sync": "Called by the agency tools to publish venues, events, passes and Discover listings.",
   "/api/admin/passes/summary": "Called by the agency tools for the pass report.",
   "/api/admin/media": "Called by the agency tools to upload a venue photo or event picture before publishing.",
+  "/api/admin/devboard": "Called by the agency tools to publish the development snapshot shown on the owner's /development page.",
   "/media/[file]": "A stored poster picture (venue photo or event picture), served by the site itself.",
   "/api/unsubscribe": "Form on the /unsubscribe page, reached from a link in an e-mail sent before e-mail stopped.",
   "/api/events": "Older address of the event list; use /api/v1/events.",
