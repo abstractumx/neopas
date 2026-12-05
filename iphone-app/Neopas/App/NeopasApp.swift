@@ -13,13 +13,17 @@ struct NeopasApp: App {
                 .task { await session.refresh() }
                 #if DEBUG
                 .task { if UserDefaults.standard.bool(forKey: "storeSelfTest") { print(LocalStore.shared.selfTest()) } }
+                .task {
+                    let defaults = UserDefaults.standard
+                    if defaults.bool(forKey: "uiTestSignIn") { try? await session.signInForTests(name: defaults.string(forKey: "uiTestName")) }
+                }
                 #endif
                 // Apple ID access stopped for this app while it was open: sign out straight away.
                 .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
                     Task { await session.checkAppleCredential() }
                 }
                 .onChange(of: phase) { _, now in
-                    // Back from Safari (payment) or the e-mail app: the account may have changed.
+                    // Back from Safari (the payment page): the account may have changed.
                     if now == .active { Task { await session.refresh(); session.woke() } }
                 }
         }

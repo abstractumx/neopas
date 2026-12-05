@@ -2,23 +2,16 @@ import AuthenticationServices
 import CryptoKit
 import SwiftUI
 
-/// Sign in, create an account, confirm it with the code from the e-mail, sign out.
+/// Sign in with Apple (the only way in: no password, and NEOPAS sends no e-mail), the one-time
+/// legal-age confirmation, the account itself, sign out.
 struct AccountView: View {
-    enum Mode { case signIn, signUp }
-
     /// True when shown over another screen: adds the Done button that closes it.
     var asSheet = false
 
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
-    @State private var mode = Mode.signIn
-    @State private var name = ""
-    @State private var email = ""
-    @State private var password = ""
     @State private var adult = false
-    @State private var marketing = false
-    @State private var code = ""
     @State private var busy = false
     @State private var error: String?
     @State private var notice: String?
@@ -39,9 +32,9 @@ struct AccountView: View {
                 if let notice { Section { Notice(text: notice) } }
                 if let error { Section { Notice(text: error, error: true) } }
                 if let user = session.user {
-                    if !user.emailVerified { confirm(user) } else if !user.ageConfirmed { age } else if asksTaste(user) { tasteStep(user) } else { profile(user) }
+                    if !user.emailVerified { legacy(user) } else if !user.ageConfirmed { age } else if asksTaste(user) { tasteStep(user) } else { profile(user) }
                 } else {
-                    credentials
+                    signIn
                 }
                 #if DEBUG
                 serverSetting
@@ -64,7 +57,7 @@ struct AccountView: View {
 
     private var title: String {
         if let user = session.user { return user.emailVerified && user.ageConfirmed && asksTaste(user) ? "Your taste" : "Account" }
-        return mode == .signIn ? "Sign in" : "Create account"
+        return "Sign in"
     }
 
     /// Once, right after the account is ready: the optional questions about what the person likes.
@@ -102,7 +95,7 @@ struct AccountView: View {
 
     /// Sign in with Apple: one tap, no password, and Apple's "Hide My E-mail" if the person wants it.
     private var appleButton: some View {
-        SignInWithAppleButton(mode == .signIn ? .signIn : .signUp) { request in
+        SignInWithAppleButton(.signIn) { request in
             // A fresh random value per attempt: Apple gets its SHA-256, the site gets the value itself.
             appleNonce = (0..<2).map { _ in UUID().uuidString }.joined()
             request.requestedScopes = [.fullName, .email]
@@ -124,14 +117,13 @@ struct AccountView: View {
         }
         .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
         .frame(height: 50)
-        .id("\(scheme)-\(mode)")   // the system button does not restyle itself
+        .id(scheme)   // the system button does not restyle itself
     }
 
     /// Accounts created with Apple confirm their age once, here, before they can buy.
     @ViewBuilder private var age: some View {
         Section {
             Toggle("I am of legal age (18 or over)", isOn: $adult)
-            Toggle("Send me news about events (optional)", isOn: $marketing)
         } header: {
             Text("One last step")
         } footer: {
@@ -139,81 +131,32 @@ struct AccountView: View {
         }
         Section {
             ActionButton(title: "Continue", busy: busy) {
-                if adult { Task { await run { try await session.confirmAge(marketing: marketing) } } } else { error = "You must confirm that you are of legal age (18 or over)." }
+                if adult { Task { await run { try await session.confirmAge() } } } else { error = "You must confirm that you are of legal age (18 or over)." }
             }
             .buttonRow()
         }
         Section { signOutButton }
     }
 
-    @ViewBuilder private var credentials: some View {
+    /// Signed out: one button. The account is created the first time, the same button signs in later
+    /// and on a new phone, where the tickets come back.
+    @ViewBuilder private var signIn: some View {
         Section {
             appleButton.buttonRow()
-        }
-        Section {
-            Picker("Mode", selection: $mode) {
-                Text("Sign in").tag(Mode.signIn)
-                Text("Create account").tag(Mode.signUp)
-            }
-            .pickerStyle(.segmented)
-            .buttonRow()
-        } header: {
-            Text("Or with your e-mail")
-        }
-        Section {
-            if mode == .signUp {
-                TextField("Name", text: $name).textContentType(.name)
-            }
-            TextField("E-mail", text: $email)
-                .textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-            SecureField("Password", text: $password)
-                .textContentType(passwordType)
         } footer: {
-            if mode == .signUp { Text("At least 10 characters.") }
-        }
-        if mode == .signUp {
-            Section {
-                Toggle("I am of legal age (18 or over)", isOn: $adult)
-                Toggle("Send me news about events (optional)", isOn: $marketing)
-            }
+            Text("No password and no e-mails from us: Apple confirms who you are. Your tickets are saved on your account, each with its QR code to show at the door, and come back if you change phone.")
         }
         Section {
-            ActionButton(title: mode == .signIn ? "Sign in" : "Create account", busy: busy) { Task { await submit() } }
-                .accessibilityIdentifier("account-submit")
-                .buttonRow()
-        }
-        Section {
-            if mode == .signIn {
-                Button { open("/forgot") } label: { Label("Forgot your password?", systemImage: "key") }
-            } else {
-                Button { open("/legal/terms") } label: { Label("Terms and privacy", systemImage: "doc.text") }
-            }
+            Button { open("/legal/terms") } label: { Label("Terms and privacy", systemImage: "doc.text") }
         }
     }
 
-    @ViewBuilder private func confirm(_ user: User) -> some View {
+    /// An account from before sign-in became Apple only, whose e-mail address was never confirmed.
+    @ViewBuilder private func legacy(_ user: User) -> some View {
         Section {
-            TextField("000000", text: $code)
-                .keyboardType(.numberPad).textContentType(.oneTimeCode)
-                .font(.title2.monospaced()).multilineTextAlignment(.center)
-        } header: {
-            Text("Confirmation code")
-        } footer: {
-            Text("We sent a 6-digit code to \(user.email). Enter it to confirm your e-mail address and finish creating your account.")
+            Notice(text: "Sign-in with e-mail and password has closed. Sign out, then use Sign in with Apple: with the same e-mail address (\(user.email)) you keep this account.")
         }
-        if let preview = session.previewCode {
-            Section { Notice(text: "Preview only: e-mail sending is not connected yet, so nothing was sent. Your code is \(preview).") }
-        }
-        Section {
-            ActionButton(title: "Confirm my account", busy: busy) { Task { await run { try await session.confirm(code: code); code = ""; notice = "Your e-mail address is confirmed. You can buy tickets now." } } }
-                .buttonRow()
-        }
-        Section {
-            Button { Task { await run { try await session.resendCode(); notice = "A new code is on its way. The earlier one no longer works." } } } label: {
-                Label("Send me a new code", systemImage: "arrow.clockwise")
-            }
-            signOutButton
-        }
+        Section { signOutButton }
     }
 
     @ViewBuilder private func profile(_ user: User) -> some View {
@@ -234,8 +177,8 @@ struct AccountView: View {
                     }
                 }
             }
-            LabeledContent("E-mail", value: user.email)
-            Label("E-mail confirmed", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+            LabeledContent("Signed in as", value: user.email)
+            Label("Account verified", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
         } footer: {
             if user.name.isEmpty {
                 Text("Apple didn't share your name with us (it does so only the first time you use Sign in with Apple). Add it here: the pass is personal and the door checks it against your photo ID.")
@@ -270,18 +213,9 @@ struct AccountView: View {
         Section {
             Button { open("/account") } label: { Label("Manage my account on the website", systemImage: "safari") }
         } footer: {
-            Text("Change your password or marketing choice, or delete your account.")
+            Text("Your orders, or deleting your account.")
         }
         Section { signOutButton }
-    }
-
-    /// Tells iOS which kind of password this is, so it can offer to save or suggest one.
-    private var passwordType: UITextContentType? {
-        #if DEBUG
-        // The system's "Use Strong Password?" sheet would cover the form during automated checks.
-        if UserDefaults.standard.bool(forKey: "uiTestReset") { return nil }
-        #endif
-        return mode == .signUp ? .newPassword : .password
     }
 
     private var signOutButton: some View {
@@ -308,19 +242,6 @@ struct AccountView: View {
 
     private func open(_ path: String) {
         page = WebPage(url: APIClient.baseURL.appendingPathComponent(path))
-    }
-
-    private func submit() async {
-        let address = email.trimmingCharacters(in: .whitespaces)
-        if mode == .signUp && !adult { error = "You must confirm that you are of legal age (18 or over)."; return }
-        await run {
-            if mode == .signIn {
-                try await session.signIn(email: address, password: password)
-            } else {
-                try await session.signUp(name: name, email: address, password: password, marketing: marketing)
-            }
-            password = ""
-        }
     }
 
     private func saveName() async {

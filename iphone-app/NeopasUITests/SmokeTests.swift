@@ -3,84 +3,72 @@ import XCTest
 /// Walks the app the way a new customer would, against the site the app is pointed at (the local
 /// preview, which must be running). Run it from Xcode (Product → Test) or with `xcodebuild test`.
 ///
-/// Not covered, because they need a real person: Sign in with Apple and the Apple Pay sheet.
+/// Sign in with Apple and the Apple Pay sheet need a real person, so signed-in checks use the
+/// development server's test sign-in (launch argument `-uiTestSignIn YES`), which production refuses.
 final class SmokeTests: XCTestCase {
     private let app = XCUIApplication()
 
     override func setUp() {
         continueAfterFailure = false
-        app.launchArguments = ["-uiTestReset", "YES"]   // start signed out
+    }
+
+    /// Starts the app signed out, or signed in as a new account that may buy.
+    private func launch(signedIn: Bool = false, name: String? = nil) {
+        app.launchArguments = ["-uiTestReset", "YES"]   // start from no saved session
+        if signedIn { app.launchArguments += ["-uiTestSignIn", "YES"] + (name.map { ["-uiTestName", $0] } ?? []) }
         app.launch()
     }
 
-    func testBrowseSignUpConfirmAndReachPayment() throws {
-        // 1. Events load and one opens.
+    func testSignedOutSeesOnlyAppleAndCannotBuy() throws {
+        launch()
         let row = app.descendants(matching: .any).matching(identifier: "event-row").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20), "The events list did not load. Is the site running?")
         row.tap()
-
-        // 2. Signed out: nothing is purchasable, only the way to an account.
         XCTAssertTrue(app.staticTexts["Tickets"].waitForExistence(timeout: 10), "The event page did not open.")
         let toAccount = scrollTo(app.buttons["Sign in or create account"])
         XCTAssertFalse(app.buttons["Buy tickets"].exists)
         toAccount.tap()
 
-        // 3. Create an account with e-mail.
-        let createTab = app.segmentedControls.buttons["Create account"]
-        XCTAssertTrue(createTab.waitForExistence(timeout: 10))
-        createTab.tap()
-        type("UI Test", into: app.textFields["Name"])
-        type("uitest-\(Int(Date().timeIntervalSince1970))@example.com", into: app.textFields["E-mail"])
-        type("Ui-test-pass-4821", into: app.secureTextFields["Password"])
-        switchOn("I am of legal age (18 or over)")
-        scrollTo(app.buttons["account-submit"]).tap()   // not the "Create account" segment above it
+        // The only way in is Apple: no e-mail, no password, no confirmation code.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Apple'")).firstMatch.waitForExistence(timeout: 10),
+                      "No Sign in with Apple. On screen: \(onScreen())")
+        XCTAssertFalse(app.textFields["E-mail"].exists, "The e-mail form is still there.")
+        XCTAssertFalse(app.secureTextFields["Password"].exists, "The password field is still there.")
+    }
 
-        // 4. The preview shows the code it would have e-mailed; enter it.
-        let preview = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Your code is'")).firstMatch
-        XCTAssertTrue(preview.waitForExistence(timeout: 20), "The confirmation step did not appear. On screen: \(onScreen())")
-        let digits = preview.label.components(separatedBy: CharacterSet.decimalDigits.inverted).first { $0.count == 6 }
-        let code = try XCTUnwrap(digits, "No 6-digit code in: \(preview.label)")
-        type(code, into: app.textFields["000000"])
-        app.buttons["Confirm my account"].tap()
+    func testSignedInBuyerReachesPayment() throws {
+        launch(signedIn: true)
+        let row = app.descendants(matching: .any).matching(identifier: "event-row").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "The events list did not load. Is the site running?")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Tickets"].waitForExistence(timeout: 10), "The event page did not open.")
 
-        // 5. The optional taste questions (a site without profiles goes straight to the account).
-        let tasteSave = app.buttons["taste-save"]
-        let tasteStep = app.staticTexts["Tell us what you like"]   // the Save row exists only once scrolled to
-        let confirmed = app.staticTexts["E-mail confirmed"]
-        let deadline = Date().addingTimeInterval(20)
-        while Date() < deadline && !tasteStep.exists && !confirmed.exists { usleep(300_000) }
-        if tasteStep.exists {
-            XCTAssertTrue(scrollTo(app.buttons["taste-skip"]).exists, "The taste step has no way to skip it.")
-            let firstGenre = app.cells.buttons.firstMatch
-            if firstGenre.exists { firstGenre.tap() }
-            switchOn("Festivals")
-            scrollTo(tasteSave).tap()
-        }
-        XCTAssertTrue(confirmed.waitForExistence(timeout: 20), "The account was not confirmed. On screen: \(onScreen())")
-        app.buttons["Done"].tap()
-
-        // 6. Back on the event: buying is offered now and leads to payment (or says payments are off).
+        // Signed in and of age: buying leads to payment (or says payments are off).
         let buy = scrollTo(app.buttons.matching(NSPredicate(format: "label IN {'Buy tickets', 'Pay by card'}")).firstMatch)
         buy.tap()
         let stripePage = app.webViews.firstMatch
         let refusal = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'not configured' OR label CONTAINS[c] 'not available' OR label CONTAINS[c] 'not set up' OR label CONTAINS[c] 'not on sale'")).firstMatch
         let payDeadline = Date().addingTimeInterval(25)
         while Date() < payDeadline && !stripePage.exists && !refusal.exists { usleep(300_000) }
-        XCTAssertTrue(stripePage.exists || refusal.exists, "Buying neither opened the payment page nor explained why not.")
+        XCTAssertTrue(stripePage.exists || refusal.exists, "Buying neither opened the payment page nor explained why not. On screen: \(onScreen())")
         if stripePage.exists {
             XCTContext.runActivity(named: "Stripe's payment page opened") { _ in }
             app.buttons["Done"].firstMatch.tap()   // close the browser view; paying is a manual step
+            // Closed without paying: no confirmation opens, and the page says nothing was charged.
+            let note = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'nothing was charged'")).firstMatch
+            XCTAssertTrue(note.waitForExistence(timeout: 20), "No word after closing the payment page. On screen: \(onScreen())")
         } else {
             XCTContext.runActivity(named: "Payments are off: \(refusal.label)") { _ in }
         }
 
-        // 7. Tickets tab answers for a signed-in account.
+        // Tickets tab answers for a signed-in account.
         app.tabBars.buttons["Tickets"].tap()
         XCTAssertTrue(app.staticTexts["No tickets yet"].waitForExistence(timeout: 15))
     }
 
     /// The early-bird festivals open from the Events tab; a signed-out visitor is asked to sign in to join.
     func testEarlyBirdsOpen() throws {
+        launch()
         let link = app.buttons["early-birds-link"].firstMatch
         let rows = app.descendants(matching: .any).matching(identifier: "event-row").firstMatch
         XCTAssertTrue(rows.waitForExistence(timeout: 20), "The events list did not load. Is the site running?")
@@ -97,30 +85,19 @@ final class SmokeTests: XCTestCase {
     }
 
     func testRegisteredAccountHasAPersonalPassQR() throws {
+        launch(signedIn: true, name: "QR Test")
         app.tabBars.buttons["Account"].tap()
-        let createTab = app.segmentedControls.buttons["Create account"]
-        XCTAssertTrue(createTab.waitForExistence(timeout: 15))
-        createTab.tap()
-        type("QR Test", into: app.textFields["Name"])
-        type("uitest-qr-\(Int(Date().timeIntervalSince1970))@example.com", into: app.textFields["E-mail"])
-        type("Ui-test-pass-4821", into: app.secureTextFields["Password"])
-        switchOn("I am of legal age (18 or over)")
-        scrollTo(app.buttons["account-submit"]).tap()
-        let preview = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Your code is'")).firstMatch
-        XCTAssertTrue(preview.waitForExistence(timeout: 20), "The confirmation step did not appear. On screen: \(onScreen())")
-        let digits = preview.label.components(separatedBy: CharacterSet.decimalDigits.inverted).first { $0.count == 6 }
-        type(try XCTUnwrap(digits), into: app.textFields["000000"])
-        app.buttons["Confirm my account"].tap()
         let tasteStep = app.staticTexts["Tell us what you like"]
-        let qrButton = app.buttons["account-pass-qr"]
+        let verified = app.staticTexts["Account verified"]
         let deadline = Date().addingTimeInterval(20)
-        while Date() < deadline && !tasteStep.exists && !qrButton.exists { usleep(300_000) }
+        while Date() < deadline && !tasteStep.exists && !verified.exists { usleep(300_000) }
         if tasteStep.exists { scrollTo(app.buttons["taste-skip"]).tap() }
 
         // Registered: the personal QR is one tap away, and says there is no pass yet.
-        XCTAssertTrue(app.staticTexts["E-mail confirmed"].waitForExistence(timeout: 20), "The account was not confirmed. On screen: \(onScreen())")
+        XCTAssertTrue(verified.waitForExistence(timeout: 20), "The account is not shown. On screen: \(onScreen())")
         let name = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'QR Test'")).firstMatch
         XCTAssertTrue(name.exists, "The account name is not shown. On screen: \(onScreen())")
+        let qrButton = app.buttons["account-pass-qr"]
         XCTAssertTrue(scrollTo(qrButton).exists, "No pass QR on the account. On screen: \(onScreen())")
         qrButton.tap()
         XCTAssertTrue(app.staticTexts["No active pass yet"].waitForExistence(timeout: 15), "The pass QR did not load. On screen: \(onScreen())")
@@ -128,6 +105,7 @@ final class SmokeTests: XCTestCase {
     }
 
     func testMapPinOpensTheEventAndLegendFilters() throws {
+        launch()
         app.tabBars.buttons["Map"].tap()
         // Information-only listings (festivals worldwide) are on the map; tapping one opens it.
         let first = app.buttons.matching(identifier: "map-pin-discover").firstMatch
@@ -157,6 +135,7 @@ final class SmokeTests: XCTestCase {
     }
 
     func testEveryTabOpens() {
+        launch()
         for (tab, proof) in [("Map", "On sale here"), ("Passes", "One pass, events worldwide"), ("Tickets", "Your tickets"), ("Account", "Sign in with Apple")] {
             app.tabBars.buttons[tab].tap()
             let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", proof)).firstMatch
@@ -176,21 +155,5 @@ final class SmokeTests: XCTestCase {
         let texts = app.staticTexts.allElementsBoundByIndex.prefix(25).map(\.label)
         let fields = (app.textFields.allElementsBoundByIndex + app.secureTextFields.allElementsBoundByIndex).map { "[\($0.value as? String ?? "")]" }
         return (texts + fields).joined(separator: " | ")
-    }
-
-    private func type(_ text: String, into field: XCUIElement) {
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "Missing field: \(field)")
-        field.tap()
-        field.typeText(text)
-    }
-
-    /// A SwiftUI toggle is one accessibility element; the control itself is nested inside it.
-    private func switchOn(_ label: String) {
-        let row = app.switches[label].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "Missing switch: \(label)")
-        if (row.value as? String) == "1" { return }
-        let inner = row.switches.firstMatch
-        if inner.exists { inner.tap() } else { row.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
-        if (row.value as? String) != "1" { row.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
     }
 }

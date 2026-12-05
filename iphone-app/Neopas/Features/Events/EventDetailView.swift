@@ -2,8 +2,15 @@ import PassKit
 import SwiftUI
 
 /// One event: what it is, who goes, the tickets on sale, a festival's early-bird list, and buying
-/// (payment by Apple Pay or on Stripe's page).
+/// (payment by Apple Pay or on Stripe's page), ending on the tickets' QR codes.
 struct EventDetailView: View {
+    /// A payment to confirm: what to wait for, and the orders the account had before it.
+    struct Confirmation: Identifiable {
+        let paymentRef: String
+        let known: Set<String>
+        var id: String { paymentRef }
+    }
+
     @Environment(AppSession.self) private var session
     @State var event: Event
     @State private var typeId: String?
@@ -22,6 +29,9 @@ struct EventDetailView: View {
     @State private var pending: (key: String, order: ApplePayOrder)?
 
     @State private var listError: String?
+    /// The payment page that is open (its Stripe id) and the orders from before it.
+    @State private var checkout: Confirmation?
+    @State private var confirmation: Confirmation?
 
     private var selected: TicketType? {
         event.ticketTypes.first { $0.id == typeId && $0.canBeBought } ?? event.ticketTypes.first(where: \.canBeBought)
@@ -83,7 +93,8 @@ struct EventDetailView: View {
         }
         .navigationTitle(event.title)
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $payment, onDismiss: { Task { await reload() } }) { SafariView(url: $0.url).ignoresSafeArea() }
+        .sheet(item: $payment, onDismiss: { Task { await reload(); await afterPaymentPage() } }) { SafariView(url: $0.url).ignoresSafeArea() }
+        .sheet(item: $confirmation) { PurchaseConfirmationView(paymentRef: $0.paymentRef, eventSlug: event.slug, eventTitle: event.title, known: $0.known) }
         .sheet(isPresented: $showAccount) { AccountView(asSheet: true) }
         .task { await reload() }
     }
@@ -96,13 +107,13 @@ struct EventDetailView: View {
             Section {
                 ActionButton(title: "Sign in or create account", systemImage: "person.crop.circle") { showAccount = true }.buttonRow()
             } footer: {
-                Text("Create an account or sign in to buy tickets.")
+                Text("Sign in with Apple to buy tickets: no password, no e-mails.")
             }
         } else if !session.canBuy {
             Section {
                 ActionButton(title: "Finish setting up my account", systemImage: "person.crop.circle.badge.checkmark") { showAccount = true }.buttonRow()
             } footer: {
-                Text("Confirm your e-mail address and your age to buy tickets.")
+                Text("Confirm that you are of legal age to buy tickets.")
             }
         } else if let early, early.phase == "upcoming" {
             Section {
@@ -139,7 +150,7 @@ struct EventDetailView: View {
                 }
                 .buttonRow()
             } footer: {
-                Text("Secure payment by Stripe. Your tickets arrive by e-mail and in the Tickets tab.")
+                Text("Secure payment by Stripe. Your tickets' QR codes appear as soon as you have paid, and stay in the Tickets tab.")
             }
         } else {
             Section { Notice(text: "Sold out.") }
@@ -238,10 +249,11 @@ struct EventDetailView: View {
                 pending = (key, order)
             }
             message = nil
+            let known = await knownOrders()
             switch await applePay.pay(order) {
             case .paid:
                 pending = nil
-                show("Payment received. Your tickets are in the Tickets tab and on their way by e-mail.", failed: false)
+                confirmation = Confirmation(paymentRef: order.paymentIntent, known: known)
                 await reload()
             case .cancelled:
                 break
@@ -260,13 +272,37 @@ struct EventDetailView: View {
         defer { busy = false }
         do {
             let body = CheckoutRequest(event: event.slug, ticketType: type.id, quantity: quantity, ageConfirmed: ageConfirmed)
-            let checkout: Checkout = try await session.api.post("/api/v1/checkout", body: body)
-            guard let url = URL(string: checkout.url), url.scheme == "https" else { return show("The payment page could not be opened.", failed: true) }
+            let page: Checkout = try await session.api.post("/api/v1/checkout", body: body)
+            guard let url = URL(string: page.url), url.scheme == "https" else { return show("The payment page could not be opened.", failed: true) }
             message = nil
+            checkout = nil
+            if let id = page.sessionId { checkout = Confirmation(paymentRef: id, known: await knownOrders()) }
             payment = WebPage(url: url)
         } catch {
             show(error.localizedDescription, failed: true)
         }
+    }
+
+    /// The payment page was closed. Paid: Stripe tells the site within seconds and the QR codes open.
+    /// Closed without paying: nothing opens, and nothing was charged.
+    private func afterPaymentPage() async {
+        guard let open = checkout else { return }
+        checkout = nil
+        for _ in 0..<6 {
+            if let orders: [MyOrder] = try? await session.api.get("/api/v1/me/tickets"),
+               orders.contains(where: { $0.paymentRef == open.paymentRef || ($0.paymentRef == nil && $0.event.slug == event.slug && !open.known.contains($0.orderId)) }) {
+                confirmation = open
+                return
+            }
+            try? await Task.sleep(for: .seconds(1.5))
+        }
+        show("If you paid, your tickets' QR codes appear in the Tickets tab in a moment. If you closed the page before paying, nothing was charged.", failed: false)
+    }
+
+    /// The account's orders right now, to tell a new one apart (servers without `paymentRef`).
+    private func knownOrders() async -> Set<String> {
+        let orders: [MyOrder] = (try? await session.api.get("/api/v1/me/tickets")) ?? []
+        return Set(orders.map(\.orderId))
     }
 
     private func reserve() async {

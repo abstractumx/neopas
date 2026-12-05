@@ -19,7 +19,7 @@ struct TicketsView: View {
                     } description: {
                         Text("Sign in to see the tickets you bought.")
                     } actions: {
-                        Button("Sign in or create account") { showAccount = true }.buttonStyle(.borderedProminent)
+                        Button("Sign in with Apple") { showAccount = true }.buttonStyle(.borderedProminent)
                     }
                 } else if loaded && orders.isEmpty && error == nil {
                     ContentUnavailableView("No tickets yet", systemImage: "ticket",
@@ -66,15 +66,8 @@ struct TicketsView: View {
                     } else {
                         Button { entry = order } label: { Label("Show entry code", systemImage: "qrcode.viewfinder") }
                     }
-                } else if let image = Format.qr(ticket.code) {
-                    VStack(spacing: 8) {
-                        Image(uiImage: image).interpolation(.none).resizable().scaledToFit()
-                            .padding(12).background(Color.white, in: RoundedRectangle(cornerRadius: 12)).frame(maxWidth: 260)
-                            .accessibilityLabel("QR code of ticket \(ticket.code)")
-                        Text(ticket.code).font(.footnote.monospaced()).foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                } else {
+                    TicketQR(code: ticket.code)
                 }
             }
         } header: {

@@ -16,9 +16,6 @@ final class AppSession {
         #endif
         return Keychain.read()
     }
-    /// The code a development server "sent" when it has no e-mail provider; shown so the flow can be tried.
-    private(set) var previewCode: String?
-
     /// Goes up each time the app comes to the front; screens reload when it changes, so a screen
     /// that failed (no permission yet, no Wi-Fi) recovers without the person doing anything.
     private(set) var wake = 0
@@ -33,7 +30,7 @@ final class AppSession {
 
     var api: APIClient { APIClient(token: token) }
     var isSignedIn: Bool { user != nil }
-    /// May buy: signed in, e-mail confirmed, legal age confirmed.
+    /// May buy: signed in (Apple confirms who the person is) and legal age confirmed.
     var canBuy: Bool { user?.emailVerified == true && user?.ageConfirmed == true }
 
     /// Called at launch and when the app returns to the front: is the saved session still good?
@@ -84,24 +81,6 @@ final class AppSession {
         if state.joined { earlyBirds.insert(slug) } else { earlyBirds.remove(slug) }
     }
 
-    func signIn(email: String, password: String) async throws {
-        struct Body: Encodable { let email: String; let password: String }
-        store(try await APIClient().post("/api/v1/auth/login", body: Body(email: email, password: password)))
-    }
-
-    /// Creates the account, then signs in so the confirmation code can be entered.
-    func signUp(name: String, email: String, password: String, marketing: Bool) async throws {
-        let body = SignupRequest(email: email, password: password, name: name, ageConfirmed: true, marketingOptIn: marketing)
-        let sent: VerificationSent = try await APIClient().post("/api/v1/auth/signup", body: body)
-        previewCode = sent.previewCode
-        do {
-            try await signIn(email: email, password: password)
-        } catch let error as APIError where error.code == "invalid_credentials" {
-            // The address already had an account with another password.
-            throw APIError(code: "already_registered", message: "This address already has an account. Sign in instead, or reset your password on the website.", status: 409)
-        }
-    }
-
     /// Sets the account's name. Sign in with Apple shares it only the first time, so it may be missing.
     func updateName(_ name: String) async throws {
         struct Body: Encodable { let name: String }
@@ -127,22 +106,22 @@ final class AppSession {
         if state == .revoked || state == .notFound { await signOut() }
     }
 
-    /// The legal-age confirmation an account created with Apple still owes before it can buy.
-    func confirmAge(marketing: Bool) async throws {
+    /// The legal-age confirmation a new account owes once before it can buy.
+    /// (No marketing question: NEOPAS sends no e-mail. Older servers still expect the field.)
+    func confirmAge() async throws {
         struct Body: Encodable { let ageConfirmed: Bool; let marketingOptIn: Bool }
-        user = try await api.post("/api/v1/me/complete", body: Body(ageConfirmed: true, marketingOptIn: marketing))
+        user = try await api.post("/api/v1/me/complete", body: Body(ageConfirmed: true, marketingOptIn: false))
     }
 
-    func confirm(code: String) async throws {
-        struct Body: Encodable { let code: String }
-        store(try await api.post("/api/v1/auth/verify-code", body: Body(code: code)))
-        previewCode = nil
+    #if DEBUG
+    /// Automated checks only (launch argument `-uiTestSignIn YES`, optional `-uiTestName "…"`): a new
+    /// account that may buy, from the development server's test sign-in. Sign in with Apple needs a
+    /// real person, so the checks use this instead. The server refuses it in production.
+    func signInForTests(name: String?) async throws {
+        struct Body: Encodable { let name: String? }
+        store(try await APIClient().post("/api/v1/auth/dev", body: Body(name: name)))
     }
-
-    func resendCode() async throws {
-        let sent: VerificationSent = try await api.post("/api/v1/auth/resend-code")
-        previewCode = sent.previewCode
-    }
+    #endif
 
     func signOut() async {
         let _: Status? = try? await api.post("/api/v1/auth/logout")
@@ -155,7 +134,6 @@ final class AppSession {
         Keychain.save(session?.token)
         if session == nil {
             UserDefaults.standard.removeObject(forKey: Self.appleUserKey)
-            previewCode = nil
             earlyBirds = []
             recommendations = []
             holdsPass = false

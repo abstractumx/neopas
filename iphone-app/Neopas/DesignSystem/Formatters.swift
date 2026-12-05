@@ -59,7 +59,7 @@ enum Format {
         return [city, name].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    /// The ticket's QR code: the same content the website and the e-mail show (the ticket code).
+    /// The ticket's QR code: the same content the website shows (the ticket code). Staff scan it at the door.
     static func qr(_ code: String) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(code.utf8)

@@ -53,6 +53,7 @@ final class LocalStore {
             let date = p.string("eventDate")
             return MyOrder(
                 orderId: orderId,
+                paymentRef: nil,   // only needed right after paying, from the site
                 quantity: p.int("quantity"),
                 amount: Money(amount: p.int("amount"), currency: p.string("currency")),
                 ticketName: p.string("ticketName"),
@@ -207,7 +208,7 @@ extension LocalStore {
     func selfTest() -> String {
         let user = "self-test"
         func order(_ id: String, _ status: String) -> MyOrder {
-            MyOrder(orderId: id, quantity: 2, amount: Money(amount: 3000, currency: "eur"), ticketName: "General",
+            MyOrder(orderId: id, paymentRef: nil, quantity: 2, amount: Money(amount: 3000, currency: "eur"), ticketName: "General",
                     event: .init(slug: "e", title: "Event", date: "2999-01-01", endDate: nil, doors: "23:00", venue: "V", city: "C", past: false),
                     tickets: [.init(code: id + "-1", status: status, passEntry: false), .init(code: id + "-2", status: "valid", passEntry: true)])
         }

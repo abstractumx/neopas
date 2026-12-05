@@ -12,6 +12,8 @@ struct CheckoutRequest: Encodable {
 
 struct Checkout: Codable {
     let url: String
+    /// Stripe's id for this payment page (`cs_…`): the order it becomes carries it as `paymentRef`.
+    let sessionId: String?
 }
 
 /// Which ways to pay the site offers right now (`GET /api/v1/payments`).
@@ -57,6 +59,9 @@ struct MyOrder: Codable, Identifiable {
     }
     var id: String { orderId }
     let orderId: String
+    /// The Stripe payment the order came from: the payment page's `sessionId` or the Apple Pay
+    /// `paymentIntent`. Lets the app show the new tickets right after paying. Absent from older servers.
+    let paymentRef: String?
     let quantity: Int
     let amount: Money
     let ticketName: String

@@ -66,17 +66,3 @@ struct SessionInfo: Codable {
     let token: String
     let user: User
 }
-
-struct SignupRequest: Encodable {
-    let email: String
-    let password: String
-    let name: String
-    let ageConfirmed: Bool
-    let marketingOptIn: Bool
-}
-
-struct VerificationSent: Codable {
-    let status: String
-    /// Only from a development server with no e-mail provider connected.
-    let previewCode: String?
-}
