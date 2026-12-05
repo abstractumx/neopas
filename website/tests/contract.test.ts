@@ -1,7 +1,7 @@
 // The front-end/back-end contract (shared/contract.ts) against the code that exists:
 // every route is listed, every listed route exists, JSON routes answer through reply() with
-// their own contract key, form routes read exactly the declared fields, and the generated
-// database documentation is up to date.
+// their own contract key (closed routes through gone()), form routes read exactly the
+// declared fields, and the generated database documentation is up to date.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -30,9 +30,22 @@ describe("contract: JSON endpoints", () => {
       assert.ok(existsSync(file), `no route file for ${key}`);
       const source = readFileSync(file, "utf8");
       assert.ok(methodsOf(source).includes(method), `${file} does not export ${method}`);
-      assert.ok(source.includes(`reply("${key}"`), `${file} must answer with reply("${key}", …) so its data is checked against the contract`);
+      if (API_ROUTES[key].gone) {
+        // Kept for old app builds: answers 410 with the contract's code and never anything else.
+        assert.equal(API_ROUTES[key].status, 410);
+        assert.ok(source.includes(`gone("${key}")`), `${file} is closed: it must answer with gone("${key}")`);
+        assert.ok(!source.includes("reply("), `${file} is closed: it must not answer with data`);
+      } else {
+        assert.ok(source.includes(`reply("${key}"`), `${file} must answer with reply("${key}", …) so its data is checked against the contract`);
+      }
     });
   }
+
+  it("the closed e-mail account routes are still there and answer 410 email_accounts_closed", () => {
+    const closed = apiRoutes.filter((k) => API_ROUTES[k].gone).sort();
+    assert.deepEqual(closed, ["POST /api/v1/auth/login", "POST /api/v1/auth/resend-code", "POST /api/v1/auth/signup", "POST /api/v1/auth/verify-code"]);
+    for (const k of closed) assert.equal(API_ROUTES[k].gone, "email_accounts_closed");
+  });
 
   it("builds the address from the route name", () => {
     assert.deepEqual(apiTarget("DELETE /api/v1/events/{slug}/pass-reservation", { slug: "a b" }), { method: "DELETE", path: "/api/v1/events/a%20b/pass-reservation" });

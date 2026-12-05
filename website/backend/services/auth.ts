@@ -173,6 +173,11 @@ export async function signInWithIdentity(db: Db, identity: VerifiedIdentity, dep
 
 // ---------------------------------------------------------------- development only
 
+/** The development sign-in does not exist in production: 404 `not_found`, as for any unknown address. */
+export function assertDevSignIn(production: boolean): void {
+  if (production) throw new AppError(404, "not_found", "Not found.");
+}
+
 /**
  * A brand-new account that may buy at once (verified, legal age confirmed), signed in: what the
  * iPhone app's automated UI tests use instead of a real Apple ID. Never in production: the
@@ -184,7 +189,7 @@ export async function createDevAccount(
   deps: AuthDeps & { production: boolean },
   kind: SessionKind = "bearer",
 ): Promise<IssuedSession> {
-  if (deps.production) throw new AppError(404, "not_found", "Not found.");
+  assertDevSignIn(deps.production);
   if (!isPlainObject(body)) throw badRequest("Body must be a JSON object.");
   if (body.name !== undefined && body.name !== null && typeof body.name !== "string") throw badRequest("'name' must be a string.");
   const now = at(deps);
