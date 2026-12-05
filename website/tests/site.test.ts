@@ -1,5 +1,5 @@
 // End-to-end tests of the service layer against an in-memory PGlite database.
-// No network, no Stripe/Resend/HubSpot/Anthropic keys: every integration is faked.
+// No network, no Stripe/HubSpot/Anthropic keys: every integration is faked.
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { before, describe, it } from "node:test";
@@ -12,7 +12,7 @@ import { rateLimit } from "../backend/services/ratelimit";
 import { checkPin, isStaffToken, makeStaffToken, scanTicket } from "../backend/services/scan";
 import { applySync } from "../backend/services/sync";
 import { buildMap, getMapVenues } from "../backend/services/map";
-import { handleStripeEvent, type TicketEmail } from "../backend/services/tickets";
+import { getOrderBySession, handleStripeEvent } from "../backend/services/tickets";
 import { unsubscribe, verifyUnsubscribeLink } from "../backend/services/unsubscribe";
 import { voiceOrder, type VoiceModelAnswer } from "../backend/services/voice";
 import { browsePath, parseBrowsePath } from "../shared/browse";
@@ -364,7 +364,7 @@ describe("checkout", () => {
     await createCheckout(db, order({ quantity: 5 }), BUYER, { ...s.deps, now: later });
     // Stripe says that session expired: seats come back at once.
     const expired = { type: "checkout.session.expired", data: { object: { id: `cs_test_${s.calls.length}` } } };
-    await handleStripeEvent(db, expired, { sendEmail: async () => {}, siteUrl: "https://site.test" });
+    await handleStripeEvent(db, expired);
     assert.equal((await getEvent(db, "tonight-a", later))!.ticket_types[0].remaining, 5);
   });
 
@@ -377,13 +377,11 @@ describe("checkout", () => {
 });
 
 describe("stripe webhook handler", () => {
-  const sent: TicketEmail[] = [];
-  const deps = { sendEmail: async (e: TicketEmail) => void sent.push(e), siteUrl: "https://site.test" };
   const md = { event: "tonight-a", ticket_type: "std", quantity: "2", campaign: "camp1", club: "club-a", age_confirmed: "true", marketing_opt_in: "true" };
   let codes: string[] = [];
 
-  it("creates the order and tickets, increments sold, e-mails one message with a QR per ticket", async () => {
-    const res = await handleStripeEvent(db, completed("cs_test_hook1", md), deps);
+  it("creates the order and tickets and increments sold; nothing is e-mailed", async () => {
+    const res = await handleStripeEvent(db, completed("cs_test_hook1", md));
     assert.equal(res.status, "created");
     if (res.status !== "created") return;
     codes = res.tickets;
@@ -391,7 +389,7 @@ describe("stripe webhook handler", () => {
     assert.notEqual(codes[0], codes[1]);
     for (const c of codes) assert.match(c, /^[0-9A-Z]{32}$/);
     assert.equal(res.oversold, false);
-    assert.equal(res.emailed, true);
+    assert.equal("emailed" in res, false, "there is no e-mail step to report on");
     const o = (await db.query("SELECT * FROM orders WHERE stripe_session_id = 'cs_test_hook1'"))[0];
     assert.equal(o.email, "buyer@example.com");
     assert.equal(o.quantity, 2);
@@ -399,34 +397,36 @@ describe("stripe webhook handler", () => {
     assert.equal(o.campaign, "camp1");
     assert.equal(o.oversold, false);
     assert.equal(o.marketing_opt_in, true);
-    assert.ok(o.email_sent_at);
+    assert.equal(o.email_sent_at, null, "no ticket e-mail is sent");
     assert.equal((await db.query("SELECT sold FROM ticket_types WHERE event_slug = 'tonight-a' AND id = 'std'"))[0].sold, 2);
-    assert.equal(sent.length, 1);
-    assert.equal(sent[0].to, "buyer@example.com");
-    assert.equal(sent[0].attachments.length, 2);
-    assert.ok(sent[0].html.includes("cid:ticket-1") && sent[0].html.includes("cid:ticket-2"));
-    assert.ok(sent[0].html.includes(codes[0]) && sent[0].text.includes(codes[1]));
-    assert.ok(Buffer.from(sent[0].attachments[0].contentBase64, "base64").subarray(1, 4).toString() === "PNG");
+  });
+
+  it("shows the QR codes on the order page the buyer returns to from Stripe", async () => {
+    const view = await getOrderBySession(db, "cs_test_hook1");
+    assert.ok(view);
+    assert.deepEqual(view.tickets.map((t) => t.code), [...codes].sort());
+    assert.ok(view.tickets.every((t) => t.qr_svg.startsWith("<svg")));
+    assert.deepEqual([view.event.title, view.event.min_age, view.quantity], ["Tonight at A", 18, 2]);
+    assert.equal(await getOrderBySession(db, "cs_test_unknown"), null, "not recorded yet: the page waits and reloads");
   });
 
   it("is idempotent on replay", async () => {
-    const res = await handleStripeEvent(db, completed("cs_test_hook1", md), deps);
+    const res = await handleStripeEvent(db, completed("cs_test_hook1", md));
     assert.equal(res.status, "duplicate");
     assert.equal((await db.query("SELECT count(*)::int AS n FROM orders WHERE stripe_session_id = 'cs_test_hook1'"))[0].n, 1);
     assert.equal((await db.query("SELECT count(*)::int AS n FROM tickets WHERE event_slug = 'tonight-a'"))[0].n, 2);
     assert.equal((await db.query("SELECT sold FROM ticket_types WHERE event_slug = 'tonight-a' AND id = 'std'"))[0].sold, 2);
-    assert.equal(sent.length, 1, "no second e-mail");
   });
 
   it("handles concurrent deliveries of the same event once", async () => {
     const ev = completed("cs_test_hook_race", { ...md, quantity: "1" });
-    const results = await Promise.all([handleStripeEvent(db, ev, deps), handleStripeEvent(db, ev, deps), handleStripeEvent(db, ev, deps)]);
+    const results = await Promise.all([handleStripeEvent(db, ev), handleStripeEvent(db, ev), handleStripeEvent(db, ev)]);
     assert.equal(results.filter((r) => r.status === "created").length, 1);
     assert.equal((await db.query("SELECT sold FROM ticket_types WHERE event_slug = 'tonight-a' AND id = 'std'"))[0].sold, 3);
   });
 
   it("records an oversold order instead of dropping a paid one", async () => {
-    const res = await handleStripeEvent(db, completed("cs_test_hook_over", { ...md, quantity: "4" }), deps);
+    const res = await handleStripeEvent(db, completed("cs_test_hook_over", { ...md, quantity: "4" }));
     assert.equal(res.status, "created");
     if (res.status !== "created") return;
     assert.equal(res.oversold, true);
@@ -436,26 +436,47 @@ describe("stripe webhook handler", () => {
     assert.equal((await getEvent(db, "tonight-a", NOW))!.ticket_types[0].remaining, 0, "remaining never goes negative");
   });
 
-  it("retries only the e-mail when the first delivery could not send it", async () => {
-    const failing = { ...deps, sendEmail: async () => { throw new Error("EMAIL_API_KEY is not set"); } };
-    const first = await handleStripeEvent(db, completed("cs_test_hook_mail", { ...md, ticket_type: "vip", quantity: "1" }), failing);
+  it("an order without a customer e-mail is complete too: nothing to send, nothing to retry", async () => {
+    const event = completed("cs_test_hook_mail", { ...md, ticket_type: "vip", quantity: "1" }, { customer_details: { email: null } });
+    const first = await handleStripeEvent(db, event);
     assert.equal(first.status, "created");
-    assert.equal(first.status === "created" && first.emailed, false);
-    const before = sent.length;
-    const second = await handleStripeEvent(db, completed("cs_test_hook_mail", { ...md, ticket_type: "vip", quantity: "1" }), deps);
-    assert.equal(second.status, "duplicate");
-    assert.equal(second.status === "duplicate" && second.emailed, true);
-    assert.equal(sent.length, before + 1);
+    assert.equal(first.status === "created" && first.tickets.length, 1);
+    assert.equal((await handleStripeEvent(db, event)).status, "duplicate");
     assert.equal((await db.query("SELECT sold FROM ticket_types WHERE event_slug = 'tonight-a' AND id = 'vip'"))[0].sold, 1);
+  });
+
+  it("the webhook route answers 200 once the order is stored, and refuses a bad signature", async () => {
+    const { default: Stripe } = await import("stripe");
+    const { POST } = await import("../app/api/stripe/webhook/route");
+    (globalThis as unknown as { __siteDb: Promise<Db> }).__siteDb = Promise.resolve(db);
+    const saved = { key: process.env.STRIPE_SECRET_KEY, secret: process.env.STRIPE_WEBHOOK_SECRET };
+    process.env.STRIPE_SECRET_KEY = "sk_test_not_a_real_key";
+    process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_secret";
+    try {
+      const body = JSON.stringify({ id: "evt_test_1", object: "event", ...completed("cs_test_hook_route", { ...md, quantity: "1" }) });
+      const signed = (signature: string) =>
+        POST(new Request("https://site.test/api/stripe/webhook", { method: "POST", headers: { "stripe-signature": signature }, body }), undefined as never);
+      const header = Stripe.webhooks.generateTestHeaderString({ payload: body, secret: "whsec_test_secret" });
+      const ok = await signed(header);
+      assert.deepEqual([ok.status, await ok.json()], [200, { received: true, status: "created" }]);
+      const replay = await signed(header);
+      assert.deepEqual([replay.status, (await replay.json()).status], [200, "duplicate"]);
+      const forged = await signed(Stripe.webhooks.generateTestHeaderString({ payload: body, secret: "whsec_someone_else" }));
+      assert.deepEqual([forged.status, (await forged.json()).error.code], [400, "invalid_signature"]);
+      assert.equal((await db.query("SELECT count(*)::int AS n FROM orders WHERE stripe_session_id = 'cs_test_hook_route'"))[0].n, 1);
+    } finally {
+      if (saved.key === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = saved.key;
+      if (saved.secret === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = saved.secret;
+    }
   });
 
   it("ignores unpaid sessions, foreign sessions and other event types", async () => {
     const n = async () => (await db.query("SELECT count(*)::int AS n FROM orders"))[0].n;
     const start = await n();
-    assert.equal((await handleStripeEvent(db, completed("cs_x1", md, { payment_status: "unpaid" }), deps)).status, "ignored");
-    assert.equal((await handleStripeEvent(db, completed("cs_x2", {}), deps)).status, "ignored");
-    assert.equal((await handleStripeEvent(db, completed("cs_x3", { ...md, quantity: "99" }), deps)).status, "ignored");
-    assert.equal((await handleStripeEvent(db, { type: "payment_intent.succeeded", data: { object: {} } }, deps)).status, "ignored");
+    assert.equal((await handleStripeEvent(db, completed("cs_x1", md, { payment_status: "unpaid" }))).status, "ignored");
+    assert.equal((await handleStripeEvent(db, completed("cs_x2", {}))).status, "ignored");
+    assert.equal((await handleStripeEvent(db, completed("cs_x3", { ...md, quantity: "99" }))).status, "ignored");
+    assert.equal((await handleStripeEvent(db, { type: "payment_intent.succeeded", data: { object: {} } })).status, "ignored");
     assert.equal(await n(), start);
   });
 
@@ -472,7 +493,7 @@ describe("stripe webhook handler", () => {
       assert.deepEqual(both.map((r) => r.result).sort(), ["already_used", "valid"]);
     });
     it("rejects a ticket for another event without using it", async () => {
-      const other = await handleStripeEvent(db, completed("cs_test_scan_other", { ...md, quantity: "1" }), deps);
+      const other = await handleStripeEvent(db, completed("cs_test_scan_other", { ...md, quantity: "1" }));
       assert.equal(other.status, "created");
       const code = other.status === "created" ? other.tickets[0] : "";
       assert.deepEqual(await scanTicket(db, code, "future-a", at), { result: "wrong_event", ticket_event: "tonight-a" });

@@ -1,7 +1,7 @@
 // The account page and "My tickets". Server-rendered, forms post to /api/account/*.
 import Link from "next/link";
 import { fmt, m } from "../../messages";
-import { Consents, Field, PasswordField } from "./AuthForms";
+import { Field } from "./AuthForms";
 import { TasteForm } from "./TasteForm";
 import { LiveEntryCode } from "../passes/LiveEntryCode";
 import { formatMoney } from "@shared/money";
@@ -22,15 +22,9 @@ export function AccountSections({ user, choices }: { user: UserDTO; choices: { g
           {user.email}
           {user.email_verified ? <span className="tag tag--valid">{m.account.emailVerified}</span> : null}
         </p>
-        {!user.email_verified ? (
-          <div className="form">
-            <p className="notice notice--error">{m.account.emailUnverified}</p>
-            <a className="btn" href="/verify">{m.account.resend}</a>
-          </div>
-        ) : null}
+        {!user.email_verified ? <p className="notice notice--error">{m.account.emailUnverified}</p> : null}
         <form method="post" action="/api/account/profile" className="form">
           <Field label={m.auth.name} name="name" required defaultValue={user.name} autoComplete="name" maxLength={MAX_NAME} />
-          <Consents age={false} marketing={user.marketing_opt_in} />
           <button type="submit" className="btn">{m.account.save}</button>
         </form>
       </section>
@@ -43,15 +37,6 @@ export function AccountSections({ user, choices }: { user: UserDTO; choices: { g
       </section>
 
       <section className="account-section">
-        <h2 className="label">{m.account.passwordTitle}</h2>
-        <form method="post" action="/api/account/password" className="form">
-          {user.has_password ? <PasswordField label={m.account.currentPassword} name="current" /> : <p className="muted">{m.account.passwordSet}</p>}
-          <PasswordField label={m.auth.newPassword} fresh />
-          <button type="submit" className="btn">{m.account.passwordButton}</button>
-        </form>
-      </section>
-
-      <section className="account-section">
         <form method="post" action="/api/auth/logout">
           <button type="submit" className="btn">{m.account.signOut}</button>
         </form>
@@ -61,14 +46,10 @@ export function AccountSections({ user, choices }: { user: UserDTO; choices: { g
         <h2 className="label">{m.account.deleteTitle}</h2>
         <p className="muted">{m.account.deleteBody}</p>
         <form method="post" action="/api/account/delete" className="form">
-          {user.has_password ? (
-            <PasswordField label={m.auth.password} />
-          ) : (
-            <label className="check">
-              <input type="checkbox" name="confirm" required />
-              <span>{m.account.deleteConfirm}</span>
-            </label>
-          )}
+          <label className="check">
+            <input type="checkbox" name="confirm" required />
+            <span>{m.account.deleteConfirm}</span>
+          </label>
           <button type="submit" className="btn btn--danger">{m.account.deleteButton}</button>
         </form>
       </section>

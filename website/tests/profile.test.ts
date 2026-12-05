@@ -164,7 +164,7 @@ describe("taste profile", () => {
 
   it("is deleted with the account", async () => {
     const u = await save(await user(), { genres: ["techno"], age_group: "45+" });
-    await deleteAccount(db, u, { confirm: true }, { crm: { upsertOptIn: async () => {}, setOptOut: async () => {} } });
+    await deleteAccount(db, u, { confirm: true }, { crm: { setOptOut: async () => {} } });
     assert.equal((await db.query("SELECT 1 FROM users WHERE id = $1", [u.id])).length, 0);
   });
 });
@@ -245,7 +245,7 @@ describe("crowd: the public audience of an event", () => {
     assert.deepEqual(Object.keys(listed.audience!).sort(), ["age", "genres", "source", "style"]);
 
     // An account that is deleted takes its answers out: back under 20, back to the organiser.
-    await deleteAccount(db, twentieth, { confirm: true }, { crm: { upsertOptIn: async () => {}, setOptOut: async () => {} } });
+    await deleteAccount(db, twentieth, { confirm: true }, { crm: { setOptOut: async () => {} } });
     assert.deepEqual(await audience("crowd-a"), { source: "organiser", age: "30-40", genres: [], style: "dressed up" });
   });
 

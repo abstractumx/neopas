@@ -19,15 +19,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const [pass, choices] = await Promise.all([getMyPass(db, user.id, { cancelHours: passCancelHours() }), catalogueChoices(db)]);
   // Back from Stripe before the webhook has recorded the pass: say so and reload shortly.
   const passPending = one(q, "pass") === "paid" && !pass;
-  const notice = one(q, "verified")
-    ? m.account.verified
-    : saved === "password"
-      ? m.account.passwordSaved
-      : saved === "reservation"
-        ? m.passes.reservationCancelled
-        : saved
-          ? m.account.saved
-          : undefined;
+  const notice = saved === "reservation" ? m.passes.reservationCancelled : saved ? m.account.saved : undefined;
   return (
     <AuthShell title={m.account.title} intro={user.name} error={one(q, "error")} notice={notice}>
       {passPending ? <meta httpEquiv="refresh" content="4" /> : null}

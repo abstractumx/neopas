@@ -24,7 +24,6 @@ import type { UserDTO } from "../shared/types";
 const NOW = new Date("2027-01-16T20:00:00Z");
 const DEFAULTS = { currency: "eur", timezone: "Europe/Rome" };
 const CANCEL = { cancelHours: 24 };
-const hook = { sendEmail: async () => {}, siteUrl: "https://site.test" };
 
 const std = (capacity = 100, price = 20) => [{ id: "std", name: "Standard", price, capacity }, { id: "vip", name: "VIP", price: 50, capacity: 10 }];
 const night = (slug: string, club: string, date: string, pass_seats: number, extra: Record<string, unknown> = {}) => ({
@@ -91,7 +90,7 @@ const paid = (userId: string, plan: string, session: string, at: Date = NOW, amo
 /** A verified user holding a pass bought at `at`. */
 async function holder(plan = "p3", at: Date = NOW): Promise<UserDTO> {
   const u = await user();
-  const res = await handleStripeEvent(db, paid(u.id, plan, `cs_test_${u.id}`, at), hook);
+  const res = await handleStripeEvent(db, paid(u.id, plan, `cs_test_${u.id}`, at));
   assert.equal(res.status, "pass_created");
   return u;
 }
@@ -277,9 +276,9 @@ describe("buying a pass", () => {
 
   it("the webhook creates the pass once: validity, cap and price paid are fixed at that moment", async () => {
     const u = await user();
-    const first = await handleStripeEvent(db, paid(u.id, "p3", "cs_test_once", NOW, 9000), hook);
+    const first = await handleStripeEvent(db, paid(u.id, "p3", "cs_test_once", NOW, 9000));
     assert.equal(first.status, "pass_created");
-    const replay = await handleStripeEvent(db, paid(u.id, "p3", "cs_test_once", new Date(NOW.getTime() + 60_000), 9000), hook);
+    const replay = await handleStripeEvent(db, paid(u.id, "p3", "cs_test_once", new Date(NOW.getTime() + 60_000), 9000));
     assert.equal(replay.status, "pass_duplicate");
     assert.ok(first.status === "pass_created" && replay.status === "pass_duplicate" && first.pass_id === replay.pass_id);
     const rows = await db.query("SELECT * FROM passes WHERE user_id = $1", [u.id]);
@@ -296,10 +295,10 @@ describe("buying a pass", () => {
     assert.deepEqual(mine.usage.map((x) => x.month), ["2027-01", "2027-02", "2027-03", "2027-04"]);
     await applySync(db, { passes: { enabled: true, currency: "eur", plans: PLANS } }, DEFAULTS);
 
-    assert.equal((await handleStripeEvent(db, paid(u.id, "ghost-plan", "cs_test_ghost"), hook)).status, "ignored");
+    assert.equal((await handleStripeEvent(db, paid(u.id, "ghost-plan", "cs_test_ghost"))).status, "ignored");
     const unpaid = paid(u.id, "p3", "cs_test_unpaid");
     unpaid.data.object.payment_status = "unpaid";
-    assert.equal((await handleStripeEvent(db, unpaid, hook)).status, "ignored");
+    assert.equal((await handleStripeEvent(db, unpaid)).status, "ignored");
   });
 
   it("adds calendar months, clamped to the end of shorter months", () => {
@@ -317,7 +316,7 @@ describe("buying a pass", () => {
     await createPassCheckout(db, { plan: "p12" }, u, { ...s.deps, now: new Date("2027-04-17T00:00:00Z") });
 
     // Two checkouts were open at once and both got paid.
-    const second = await handleStripeEvent(db, paid(u.id, "p12", "cs_test_second", new Date(NOW.getTime() + 3600_000), 30000), hook);
+    const second = await handleStripeEvent(db, paid(u.id, "p12", "cs_test_second", new Date(NOW.getTime() + 3600_000), 30000));
     assert.equal(second.status, "pass_created");
     const rows = await db.query("SELECT plan_id, needs_refund FROM passes WHERE user_id = $1 ORDER BY created_at", [u.id]);
     assert.deepEqual(rows, [{ plan_id: "p3", needs_refund: false }, { plan_id: "p12", needs_refund: true }]);
@@ -593,7 +592,7 @@ describe("door scan and venue fees", () => {
     const order = await handleStripeEvent(db, {
       type: "checkout.session.completed",
       data: { object: { id: "cs_test_paid_ticket", payment_status: "paid", amount_total: 2000, currency: "eur", customer_details: { email: "x@example.com" }, metadata: { event: "a-jan2", ticket_type: "std", quantity: "1", club: "alpha" } } },
-    }, hook);
+    });
     assert.ok(order.status === "created");
     if (order.status !== "created") return;
     const scan = await scanTicket(db, order.tickets[0], "a-jan2", NOW);
@@ -666,7 +665,7 @@ describe("admin summary", () => {
     try {
       await applySync(db, world(), DEFAULTS);
       const [a, b, c] = [await holder("p3"), await holder("p3"), await holder("p12")];
-      await handleStripeEvent(db, paid((await user()).id, "p3", "cs_test_old", new Date("2026-06-01T00:00:00Z")), hook); // expired by now
+      await handleStripeEvent(db, paid((await user()).id, "p3", "cs_test_old", new Date("2026-06-01T00:00:00Z"))); // expired by now
       const ra = await reserve(a, "a-jan2");
       const rb = await reserve(b, "a-jan2");
       await reserve(c, "a-jan3");

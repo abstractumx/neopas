@@ -21,8 +21,7 @@ export function AccountGate({ problem, purpose, returnTo }: { problem: Exclude<A
         <p className="gate__title">{purpose === "early" ? m.gate.unverifiedTitleEarly : m.gate.unverifiedTitle}</p>
         <p className="muted">{m.gate.unverifiedBody}</p>
         <div className="gate__actions">
-          <a className="btn btn--primary" href="/verify">{m.gate.resend}</a>
-          <a className="btn" href="/account">{m.account.nav}</a>
+          <a className="btn btn--primary" href="/account">{m.account.nav}</a>
         </div>
       </div>
     );

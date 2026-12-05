@@ -21,7 +21,6 @@ const NOW = new Date("2027-01-16T20:00:00Z");
 const DOOR = new Date("2027-01-20T22:00:00Z");
 const DEFAULTS = { currency: "eur", timezone: "Europe/Rome" };
 const CANCEL = { cancelHours: 24 };
-const hook = { sendEmail: async () => {}, siteUrl: "https://site.test" };
 
 const PLANS = [
   { id: "pass-3m", name: "3-month pass", months: 3, price: 199, events_per_month: 4 },
@@ -49,7 +48,7 @@ const paid = (userId: string, plan: string, session: string, amount = 500000) =>
 });
 async function holder(plan = "pass-lifetime"): Promise<UserDTO> {
   const u = await user();
-  assert.equal((await handleStripeEvent(db, paid(u.id, plan, `cs_test_${u.id}`), hook)).status, "pass_created");
+  assert.equal((await handleStripeEvent(db, paid(u.id, plan, `cs_test_${u.id}`))).status, "pass_created");
   return u;
 }
 const stripe = () => {
@@ -156,7 +155,7 @@ describe("personal pass QR at the door", () => {
 });
 
 describe("account name", () => {
-  const deps: AuthDeps = { sendEmail: async () => {}, siteUrl: "https://site.test", crm: { upsertOptIn: async () => {}, setOptOut: async () => {} }, now: NOW };
+  const deps: AuthDeps = { now: NOW };
   const apple = (name: string) => ({ provider: "apple" as const, subject: "apple-sub-1", email: "relay@privaterelay.appleid.com", emailVerified: true, name });
   const nameOf = async (id: string) => (await db.query("SELECT name FROM users WHERE id = $1", [id]))[0].name as string;
 

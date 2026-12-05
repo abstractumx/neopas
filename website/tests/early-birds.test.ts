@@ -24,7 +24,6 @@ const BEFORE = new Date("2027-02-20T12:00:00Z");
 const EARLY = new Date("2027-03-03T12:00:00Z");
 const AFTER = new Date("2027-03-10T12:00:00Z");
 const DEFAULTS = { currency: "eur", timezone: "Europe/Rome" };
-const hook = { sendEmail: async () => {}, siteUrl: "https://site.test" };
 
 const types = () => [
   { id: "early", name: "Early bird", price: 100, capacity: 50, early_bird: true, commission_percent: 15 },
@@ -75,7 +74,6 @@ async function passHolder(plan: string, at: Date): Promise<UserDTO> {
       type: "checkout.session.completed", created: Math.floor(at.getTime() / 1000),
       data: { object: { id: `cs_test_${u.id}`, payment_status: "paid", amount_total: 10000, currency: "eur", metadata: { kind: "pass", plan, user_id: u.id } } },
     },
-    hook,
   );
   assert.equal(res.status, "pass_created");
   return u;
@@ -262,7 +260,7 @@ describe("early birds: the list", () => {
     assert.deepEqual(await listMyEarlyBirds(db, b), { events: ["birds-ga"] });
     await rejects(listMyEarlyBirds(db, null), "auth_required", 401);
 
-    await deleteAccount(db, a, { confirm: true }, { crm: { upsertOptIn: async () => {}, setOptOut: async () => {} } });
+    await deleteAccount(db, a, { confirm: true }, { crm: { setOptOut: async () => {} } });
     assert.equal((await db.query("SELECT 1 FROM early_bird_signups WHERE user_id = $1", [a.id])).length, 0);
     assert.ok((await onList("birds-ga")).includes(b.id), "other people's places stay");
   });

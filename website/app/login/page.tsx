@@ -12,9 +12,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<Qu
   const q = await searchParams;
   const next = safeNext(one(q, "next"));
   if (await currentUser()) redirect(next === "/" ? "/account" : next);
-  const notice = one(q, "reset") ? m.auth.resetDone : one(q, "signed_out") ? m.auth.signedOut : one(q, "deleted") ? m.auth.deleted : undefined;
+  const notice = one(q, "signed_out") ? m.auth.signedOut : one(q, "deleted") ? m.auth.deleted : undefined;
   return (
-    <AuthShell title={m.auth.signInTitle} error={one(q, "error")} notice={notice}>
+    <AuthShell title={m.auth.signInTitle} intro={m.auth.signInIntro} error={one(q, "error")} notice={notice}>
       <LoginForm providers={offeredProviders().map((o) => o.provider)} next={next} />
     </AuthShell>
   );

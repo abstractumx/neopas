@@ -1,8 +1,7 @@
-// Sign-in, sign-up and password forms. Plain HTML forms posting to /api/auth/*: they work
-// without JavaScript and ship none.
+// Sign-in and sign-up (Apple and Google only: there are no e-mail accounts) and the
+// legal-age step. Plain links and HTML forms: they work without JavaScript and ship none.
 import Link from "next/link";
 import { m } from "../../messages";
-import { MAX_NAME, MAX_PASSWORD, MIN_PASSWORD } from "@shared/validation";
 import type { OAuthProvider } from "@shared/types";
 
 type ErrorCode = keyof typeof m.auth.errors;
@@ -35,38 +34,6 @@ export function Field({ label, hint, ...input }: { label: string; hint?: string 
   );
 }
 
-export function PasswordField({ label, fresh, name = "password" }: { label: string; fresh?: boolean; name?: string }) {
-  return (
-    <Field
-      label={label}
-      name={name}
-      type="password"
-      required
-      maxLength={MAX_PASSWORD}
-      minLength={fresh ? MIN_PASSWORD : undefined}
-      autoComplete={fresh ? "new-password" : "current-password"}
-      hint={fresh ? m.auth.passwordHint : undefined}
-    />
-  );
-}
-
-export function Consents({ age, marketing }: { age: boolean; marketing: boolean }) {
-  return (
-    <div>
-      {age ? (
-        <label className="check">
-          <input type="checkbox" name="age_confirmed" required />
-          <span>{m.auth.age}</span>
-        </label>
-      ) : null}
-      <label className="check">
-        <input type="checkbox" name="marketing_opt_in" defaultChecked={marketing} />
-        <span>{m.auth.marketing}</span>
-      </label>
-    </div>
-  );
-}
-
 // Brand marks, inline so no request leaves the site. Their colours are the providers' own
 // (named tokens in tokens.css); the paths are the official marks and must not be altered.
 function GoogleLogo() {
@@ -89,21 +56,19 @@ function AppleLogo() {
 }
 
 function OAuthButtons({ providers, next }: { providers: OAuthProvider[]; next: string }) {
-  if (!providers.length) return null;
+  // A live site whose providers are not connected yet has no way in: say so plainly.
+  if (!providers.length) return <p className="notice">{m.auth.noProviders}</p>;
   const query = next && next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
   return (
-    <>
-      <div className="oauth">
-        {providers.map((p) => (
-          // A full navigation to a route handler, so a plain anchor rather than a client-side Link.
-          <a key={p} className={`oauth-btn oauth-btn--${p}`} href={`/api/auth/oauth/${p}${query}`}>
-            {p === "google" ? <GoogleLogo /> : <AppleLogo />}
-            <span>{p === "google" ? m.auth.google : m.auth.apple}</span>
-          </a>
-        ))}
-      </div>
-      <p className="or"><span>{m.auth.or}</span></p>
-    </>
+    <div className="oauth">
+      {providers.map((p) => (
+        // A full navigation to a route handler, so a plain anchor rather than a client-side Link.
+        <a key={p} className={`oauth-btn oauth-btn--${p}`} href={`/api/auth/oauth/${p}${query}`}>
+          {p === "google" ? <GoogleLogo /> : <AppleLogo />}
+          <span>{p === "google" ? m.auth.google : m.auth.apple}</span>
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -113,45 +78,21 @@ export function LoginForm({ providers, next }: { providers: OAuthProvider[]; nex
   return (
     <>
       <OAuthButtons providers={providers} next={next} />
-      <form method="post" action="/api/auth/login" className="form">
-        <input type="hidden" name="next" value={next} />
-        <Field label={m.auth.email} name="email" type="email" required autoComplete="username" inputMode="email" maxLength={254} />
-        <PasswordField label={m.auth.password} />
-        <button type="submit" className="btn btn--primary btn--block">{m.auth.signInButton}</button>
-      </form>
       <p className="auth-links">
-        <Link href="/forgot">{m.auth.forgotLink}</Link>
         <Link href={withNext("/signup", next)}>{m.auth.toSignUp}</Link>
       </p>
     </>
   );
 }
 
-export function SignupForm({ providers, next, email = true }: { providers: OAuthProvider[]; next: string; email?: boolean }) {
-  // A live site that cannot send the confirmation e-mail must not take sign-ups it cannot finish.
-  if (!email) {
-    return (
-      <>
-        <OAuthButtons providers={providers} next={next} />
-        <p className="notice">{m.auth.emailSignupOff}</p>
-        <p className="auth-links"><Link href={withNext("/login", next)}>{m.auth.toSignIn}</Link></p>
-      </>
-    );
-  }
+/** Signing up is the same button as signing in: the first sign-in creates the account. */
+export function SignupForm({ providers, next }: { providers: OAuthProvider[]; next: string }) {
   return (
     <>
       <OAuthButtons providers={providers} next={next} />
-      <form method="post" action="/api/auth/signup" className="form">
-        <input type="hidden" name="next" value={next} />
-        <Field label={m.auth.name} name="name" required autoComplete="name" maxLength={MAX_NAME} />
-        <Field label={m.auth.email} name="email" type="email" required autoComplete="username" inputMode="email" maxLength={254} />
-        <PasswordField label={m.auth.password} fresh />
-        <Consents age marketing={false} />
-        <p className="fineprint fineprint--left">
-          {m.auth.legalLead} <Link href="/legal/terms">{m.legal.terms}</Link> · <Link href="/legal/privacy">{m.legal.privacy}</Link>
-        </p>
-        <button type="submit" className="btn btn--primary btn--block">{m.auth.signUpButton}</button>
-      </form>
+      <p className="fineprint fineprint--left">
+        {m.auth.legalLead} <Link href="/legal/terms">{m.legal.terms}</Link> · <Link href="/legal/privacy">{m.legal.privacy}</Link>
+      </p>
       <p className="auth-links">
         <Link href={withNext("/login", next)}>{m.auth.toSignIn}</Link>
       </p>
@@ -159,49 +100,15 @@ export function SignupForm({ providers, next, email = true }: { providers: OAuth
   );
 }
 
-export function ForgotForm() {
-  return (
-    <form method="post" action="/api/auth/forgot" className="form">
-      <Field label={m.auth.email} name="email" type="email" required autoComplete="username" inputMode="email" maxLength={254} />
-      <button type="submit" className="btn btn--primary btn--block">{m.auth.forgotButton}</button>
-    </form>
-  );
-}
-
-/** Used for both "choose a new password" (reset) and "confirm your e-mail" (verify). */
-export function TokenForm({ action, token, label, button, fresh }: { action: string; token: string; label: string; button: string; fresh: boolean }) {
-  return (
-    <form method="post" action={action} className="form">
-      <input type="hidden" name="token" value={token} />
-      <PasswordField label={label} fresh={fresh} />
-      <button type="submit" className="btn btn--primary btn--block">{button}</button>
-    </form>
-  );
-}
-
-/** The six-digit code from the confirmation e-mail, and a way to get a new one. */
-export function CodeForm() {
-  return (
-    <>
-      <form method="post" action="/api/auth/verify-code" className="form">
-        <Field
-          label={m.auth.codeLabel} name="code" required autoFocus autoComplete="one-time-code" inputMode="numeric"
-          pattern="[0-9 ]{6,8}" maxLength={8} className="input input--code" hint={m.auth.codeHint}
-        />
-        <button type="submit" className="btn btn--primary btn--block">{m.auth.codeButton}</button>
-      </form>
-      <form method="post" action="/api/auth/resend" className="form">
-        <button type="submit" className="btn btn--quiet btn--block">{m.auth.codeResend}</button>
-      </form>
-    </>
-  );
-}
-
+/** The legal-age confirmation a new account gives once before it can buy. */
 export function CompleteForm({ next }: { next: string }) {
   return (
     <form method="post" action="/api/account/complete" className="form">
       <input type="hidden" name="next" value={next} />
-      <Consents age marketing={false} />
+      <label className="check">
+        <input type="checkbox" name="age_confirmed" required />
+        <span>{m.auth.age}</span>
+      </label>
       <button type="submit" className="btn btn--primary btn--block">{m.auth.completeButton}</button>
     </form>
   );

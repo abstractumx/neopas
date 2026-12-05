@@ -175,7 +175,7 @@ describe("discover listings cannot be bought or reserved", () => {
     await handleStripeEvent(db, {
       type: "checkout.session.completed", created: Math.floor(NOW.getTime() / 1000),
       data: { object: { id: "cs_test_d_pass", payment_status: "paid", amount_total: 10000, currency: "eur", metadata: { kind: "pass", plan: "p3", user_id: "usr_d" } } },
-    }, { sendEmail: async () => {}, siteUrl: "https://site.test" });
+    });
     await reserveWithPass(db, buyer, "night", {}, { now: NOW }); // the pass itself works
     await assert.rejects(reserveWithPass(db, buyer, "d-bogota", {}, { now: NOW }), { code: "event_not_found", status: 404 });
     assert.equal((await db.query("SELECT 1 FROM orders WHERE event_slug LIKE 'd-%'")).length, 0);
