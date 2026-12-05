@@ -429,11 +429,11 @@ issues:
     title: The door scanner's staff cookie is signed with the PIN alone
     severity: medium
     area: site
-    status: open
+    status: closed
     note: >-
-      website/backend/services/scan.ts (lines 23-26). Someone who copies one staff cookie can find
-      the PIN by trying values on their own computer. Found in the security review of 2026-12-05;
-      the fix is the one made for the owner's cookie: sign with the server key (AUTH_SECRET).
+      Fixed in Sprint-21 on 2026-12-05: the cookie is signed with the server key (AUTH_SECRET),
+      the PIN is only part of what is signed, and old cookies are refused (tests "door staff
+      session" in website/tests/site.test.ts). Staff sign in again once.
   - id: A-09
     title: Sign-in attempt limits trust an address the caller can send, and have no overall cap
     severity: low

@@ -626,8 +626,8 @@ Kept for the agency tooling and operations; same services underneath, same error
 | `POST /api/checkout` | Same body and session rule as v1 (401 `auth_required` without one); returns `{"url": "..."}`. |
 | `POST /api/voice-order` | Same body as v1; returns the result object without the `data` wrapper. |
 | `POST /api/stripe/webhook` | Stripe-signed. |
-| `POST /api/scan/login` | `{pin}` → httpOnly staff cookie (12 h). 10 attempts per 15 min per IP. |
-| `POST /api/scan` | Staff cookie. `{code, event}` → `{result: "valid", used_at, ticket_type, pass}` (`pass: true` for a pass reservation) \| `{result: "already_used", used_at}` \| `{result: "wrong_event", ticket_event}` \| `{result: "no_pass"}` / `{result: "no_reservation"}` (personal pass QR) \| `{result: "unknown"}`. |
+| `POST /api/scan/login` | `{pin}` → `{ok: true}` and the httpOnly cookie `staff_session` (12 h, `SameSite=Strict`, `Secure` in production), signed with the server key (`AUTH_SECRET`), never with the PIN. 10 attempts per 15 min per IP (`429 rate_limited`). `401 wrong_pin`. `503 not_configured` while `STAFF_PIN` is unset or, in production, `AUTH_SECRET` is unset or shorter than 32 characters: nobody can sign in, and the server log names the variable. |
+| `POST /api/scan` | Staff cookie; `401 staff_login_required` without a valid one (also when the PIN or the server key has changed since it was issued, or is not configured). `{code, event}` → `{result: "valid", used_at, ticket_type, pass}` (`pass: true` for a pass reservation) \| `{result: "already_used", used_at}` \| `{result: "wrong_event", ticket_event}` \| `{result: "no_pass"}` / `{result: "no_reservation"}` (personal pass QR) \| `{result: "unknown"}`. |
 | `POST /api/unsubscribe` | Form post from the `/unsubscribe` page (`email`, `sig`). |
 
 ### Development snapshot

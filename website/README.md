@@ -41,12 +41,12 @@ missing variable; nothing fails at build or start-up.
 | `STRIPE_WEBHOOK_SECRET` | Verifying `POST /api/stripe/webhook`. |
 | `SITE_URL` | Public base URL (Stripe and sign-in return URLs). |
 | `ADMIN_TOKEN` | Bearer token for `POST /api/admin/sync` (`SITE_ADMIN_TOKEN` in the Python tools). |
-| `STAFF_PIN` | PIN for `/scan`. |
+| `STAFF_PIN` | PIN for `/scan`. The staff session it opens is signed with `AUTH_SECRET`, so in production the scanner needs both. See Door scanner under How it behaves. |
 | `OWNER_PASSPHRASE` | Passphrase for `/development`, the owner's internal page: at least 12 characters, generated (`openssl rand -base64 18`), not the staff PIN or the admin token. Unset or shorter = the page says it is not set up, on a development server too. See Development board. |
 | `UNSUBSCRIBE_SECRET` | HMAC key for unsubscribe links (in e-mails sent before e-mail stopped; they keep working). |
 | `HUBSPOT_ACCESS_TOKEN` | Unsubscribe and account deletion set `agency_opt_in=false`. Nothing else is sent to HubSpot. |
 | `PASS_CANCEL_HOURS` | Hours before doors until which a pass reservation can be cancelled. Default 24. |
-| `AUTH_SECRET` | 32+ random characters. Signs the OAuth round-trip cookie, the browse-gate pass and the owner's session on `/development`. Needed in production for Google / Apple sign-in, the gate and `/development`. |
+| `AUTH_SECRET` | 32+ random characters. Signs the OAuth round-trip cookie, the browse-gate pass, the owner's session on `/development` and the door staff's session on `/scan`. Needed in production for Google / Apple sign-in, the gate, `/development` and `/scan`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Unset = button hidden. Redirect URI `{SITE_URL}/api/auth/oauth/google/callback`. |
 | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Sign in with Apple (Services ID, team, key id, `.p8` content). Unset = button hidden. Return URL `{SITE_URL}/api/auth/oauth/apple/callback`. |
 | `REQUIRE_LOGIN_TO_BROWSE` | `true` = everything except sign-in, sign-up and legal pages needs an account. Default `false`. |
@@ -166,6 +166,20 @@ other than `tokens.css` contains a colour value.
   session expires after 31) and counts them against `remaining`. The webhook increments
   `sold` with one atomic `UPDATE`; if that still exceeds capacity the order is kept, flagged
   `oversold` and logged with `!!! OVERSOLD !!!`.
+- **Door scanner** (`/scan`, `backend/services/scan.ts`): staff type `STAFF_PIN` once
+  (`POST /api/scan/login`, 10 attempts per 15 minutes per address, constant-time comparison) and
+  get the cookie `staff_session` (`httpOnly`, `SameSite=Strict`, `Secure` in production, 12
+  hours). Its value is `<expiry>.<signature>`, an HMAC-SHA256 keyed with the site's server key
+  (`authSecret()` in `backend/access.ts`: `AUTH_SECRET`, or a random key per process on a
+  development server) over `staff-session:<expiry>:<PIN>`. The PIN is never the key: a PIN is
+  short, and a cookie keyed with it would let whoever copies one find the PIN by trying values
+  on their own computer. Changing the PIN or `AUTH_SECRET` ends every staff session, and so
+  does restarting a development server that has no `AUTH_SECRET`; staff type the PIN again.
+  Without `STAFF_PIN`, or in production without an `AUTH_SECRET` of 32+ characters, the scanner
+  is switched off: the page still shows the PIN form, sign-in answers `503 not_configured`
+  ("Door scanning is not available yet. Please try again later."), `POST /api/scan` answers
+  `401 staff_login_required` whatever cookie is sent, and the server log names the missing
+  variable in a line starting `[config] STAFF_PIN` or `[config] AUTH_SECRET`.
 - **Map**: `/map` (and `/map/europe`, `/map/americas`, `/map/africa-middle-east`, `/map/asia-pacific`) is an inline SVG
   rendered on the server. The land outline comes from the bundled `world-atlas` 110m dataset,
   projected with `d3-geo` (Equal Earth) in `backend/services/map.ts` and cached per
@@ -192,6 +206,8 @@ other than `tokens.css` contains a colour value.
    can be bought by mistake; set `APPLE_APP_BUNDLE_ID=com.neopas.tickets` for the app's Sign in with
    Apple, and `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` so deleting an account revokes
    Apple's tokens.
+   Generate `AUTH_SECRET` (`openssl rand -base64 48`): without it Google / Apple sign-in,
+   `/development` and the door scanner stay switched off in production.
 4. Add `neopas.com` and `www.neopas.com` under the project's Domains, and copy the records Vercel
    shows into the domain's DNS (Squarespace → Domains → neopas.com → DNS).
 5. Deploy. The first request creates the schema from `database/migrations/`.
