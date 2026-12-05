@@ -2,6 +2,8 @@ node_modules
 .next
 .pglite
 .env
-.env.local
+.env.*
+!.env.example
+.vercel
 *.tsbuildinfo
 next-env.d.ts

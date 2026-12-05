@@ -4,6 +4,32 @@
 !.env.example
 .claude/settings.local.json
 
+# Keys, certificates and credentials files, wherever they are saved in the folder:
+# Apple keys (AuthKey_XXXX.p8), signing certificates and profiles, private keys,
+# Google and other service credentials, tokens kept by command-line tools.
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.crt
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+id_rsa*
+id_ed25519*
+client_secret*.json
+credentials*.json
+service-account*.json
+*-service-account.json
+.npmrc
+.netrc
+.vercel/
+.neon
+.stripe/
+
 # Customer data and machine-written records
 logs/*.jsonl
 reports/*.html
