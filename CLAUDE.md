@@ -1,26 +1,41 @@
 # Agency handbook
 
-This folder is a marketing agency and ticket shop run by agents. We resell tickets for clubs and festivals owned by others and keep a commission. HubSpot is the CRM, Stripe Connect takes the money and pays the venues, the website in `website/` sells the tickets, and the iPhone app in `iphone-app/` sells them from the phone through the website's API. `README.md` has the map of the folders.
+This folder is a marketing agency and ticket shop run by agents. We resell tickets for clubs and festivals owned by others and keep a commission. HubSpot is the CRM, Stripe Connect takes the money and pays the venues, the website in `website/` sells the tickets, and the iPhone app in `iphone-app/` sells them from the phone through the website's API. The site's address is https://neopas.com. `README.md` has the map of the folders; `website/README.md` and `iphone-app/README.md` describe each part. Before changing code in `website/`, read `website/AGENTS.md`: the installed Next.js is newer than the one you know.
+
+## Where we are (updated 2026-12-05)
+
+Discovery-only launch: no venue has signed a reseller agreement yet, so nothing is sold.
+
+- `knowledge/clubs/` and `knowledge/events/` hold only the `_example` templates. The site shows the events in `knowledge/leads/` as Discover listings (rule 4) and nothing else.
+- Publish with `python3 tools/pay.py publish --only discover passes`. The full `publish` starts when a signed venue and its events are in `knowledge/`.
+- Passes are off (`enabled: false` in `config/passes.yml`) until a signed venue accepts them.
+- Stripe is in test mode and Connect is not enabled yet: `/stripe-setup` shows the next step. The site goes online without Stripe keys, so nothing can be bought by mistake.
+- Putting the site online at neopas.com (Vercel + Neon) is in progress: steps in `website/README.md`, "Deploying to Vercel + Neon".
+- The iPhone app is version 1.0.0 (build 1), prepared for the first TestFlight beta. Its Release build talks to https://neopas.com; sign-in is with Apple only, and the account can be deleted inside the app.
+- There are no campaigns yet (`campaigns/` is empty): with no signed venue there is nothing we may promote (rule 4).
 
 ## How the pieces fit
 
 | Thing | Where it lives | Tool |
 |---|---|---|
-| Venues, events, prices, capacities | `knowledge/clubs/`, `knowledge/events/` (the only source of truth) | edited by the owner; `tools/pay.py publish` pushes them to the site |
+| Venues, events, prices, capacities | `knowledge/clubs/`, `knowledge/events/` (the only source of truth); their pictures in `images/` inside each, only ones the venue sent or allowed | edited by the owner; `tools/pay.py publish` pushes them to the site |
 | Brand voice, audience | `knowledge/brand-voice.md`, `knowledge/audience.md` | `/setup-brand` |
 | Contacts, consent, segments, deals | HubSpot (Free plan) | `tools/hs.py` |
 | Venue payout accounts, promo codes, payments | Stripe (guided setup: `/stripe-setup`) | `tools/pay.py` |
+| Which venue has which Stripe payout account, how far the setup is | `config/stripe_state.json` | written by `tools/pay.py`; never edit it by hand |
 | Stripe sales into HubSpot | | `tools/sync_payments.py` |
+| Global passes: plans, prices, on or off | `config/passes.yml` (owner only) | `tools/passes.py` (margin, coverage); `tools/pay.py publish --only passes` |
 | Where buyers are | `reports/geo-*.html` | `tools/geo_heatmap.py` |
-| Candidate events not yet signed (never published) | `knowledge/leads/`, ranking weights in `config/scout.yml` | `tools/scout.py` |
+| Weekly, catalogue and freshness reports | `reports/weekly-<date>.md`, `reports/catalogue-<date>.md`, `reports/refresh-<date>.md` | `/weekly-report`, `/enrich-catalogue`, `/refresh-events` |
+| Candidate events not yet signed (never sold; on the site only as Discover listings, rule 4) | `knowledge/leads/`, ranking weights in `config/scout.yml`, outreach drafts in `knowledge/leads/outreach/` | `tools/scout.py`; `tools/pay.py publish --only discover` lists every complete, upcoming lead not marked `discover: no` |
 | Campaign briefs, copy, results | `campaigns/<id>/` | |
 | Social posts | `campaigns/<id>/social/` | written by agents, posted by hand by the owner |
 | Flyers and posters (print and social) | `campaigns/<id>/flyers/` | `tools/flyer.py` |
-| Loyalty offers for past buyers (shown in their account on the site and in the app, never by e-mail) | `campaigns/<id>/offers.md` | personal coupons and account offers: not yet (site support pending) |
+| Loyalty offers for past buyers (shown in their account on the site and in the app, never by e-mail) | `campaigns/<id>/offers.md` | personal coupons and account offers: not yet. The site cannot show offers in the account, and neither the site nor the app has asked for marketing opt-in since e-mail ended, so offers stay proposals |
 | Every write to an outside system | `logs/actions.jsonl` | written by the tools |
-| Limits | `config/guardrails.yml` | owner only |
+| Limits | `config/guardrails.yml` (its `email:` block is a leftover; only `minimum_age` in it is still read) | owner only |
 
-Run tools from the folder root: `python3 tools/<tool>.py --help`. `/doctor` shows what is connected and what is missing.
+Run tools from the folder root: `python3 tools/<tool>.py --help`. `/doctor` shows what is connected and what is missing. `tools/knowledge.py` and `tools/_common.py` are code shared by the other tools, not commands.
 
 Campaigns reach people through social posts (posted by hand), flyers and posters, the event pages on the site and, once built, in-app notifications. There is no e-mail: customers sign in with Apple or Google, and their ticket confirmation is a QR code in the iPhone app and on the website (owner's decision, 2026-12-05).
 
@@ -44,8 +59,9 @@ The whole folder is one local git repository, branch `main`, with no remote: com
 2. **Checkpoint every 100 lines**: while working, commit every 100 changed lines (insertions + deletions in this sprint's files since the last commit, per `git diff --shortstat -- <paths>`; run `git add -N <new files>` first so new files count). Message: `Sprint-NN-short-description-part-N`, e.g. `Sprint-07-stripe-paymentsheet-part-1`.
 3. **End of sprint**: when the work is done and checked (`cd website && npm test` for the site, a build for the app), a last commit `Sprint-NN-short-description`. Checkpoints do not replace it.
 4. **Stage only this sprint's files**: `git add <paths>`, never `git add -A` or `git add .`. Another session may be editing other files.
-5. **Never commit secrets or customer data.** `.gitignore` keeps out `.env*` (except `.env.example`), `website/.pglite/`, `logs/*.jsonl`, `reports/*.html` and `_recovered/`. If `git status` shows a key, a database or a customer list anyway, stop and tell the owner; do not commit it.
+5. **Never commit secrets or customer data.** `.gitignore` keeps out `.env*` (except `.env.example`), `.claude/settings.local.json`, `website/.pglite/`, `website/.vercel/`, `logs/*.jsonl`, `reports/*.html` and `_recovered/`. If `git status` shows a key, a database or a customer list anyway, stop and tell the owner; do not commit it.
 6. Do not rewrite history (`reset --hard`, `rebase`, `push --force`, amending a commit already made) unless the owner asks.
+7. **Keep this handbook current**: when a sprint changes something this file describes (a tool, command, skill, agent, folder, rule, or a line of "Where we are"), update `CLAUDE.md` in the same sprint, with the new date on "Where we are".
 
 ## What HubSpot Free does not do (so we do it differently)
 
@@ -56,7 +72,9 @@ The whole folder is one local git repository, branch `main`, with no remote: com
 
 ## Commands
 
-`/scout-events [focus]` · `/pitch-leads [lead]` · `/enrich-catalogue` · `/doctor` · `/stripe-setup` · `/setup-brand` · `/onboard-club <venue>` · `/launch-event <event-slug>` · `/campaign <what>` · `/run-due` · `/weekly-report` · `/geo-heatmap [club|event|hubspot]`
+`/scout-events [focus]` · `/pitch-leads [lead]` · `/refresh-events` · `/enrich-catalogue` · `/doctor` · `/stripe-setup` · `/setup-brand` · `/onboard-club <venue>` · `/launch-event <event-slug>` · `/campaign <what>` · `/run-due` · `/weekly-report` · `/geo-heatmap [club|event|hubspot]`
+
+Daily: `/run-due`. Weekly: `/refresh-events`, `/enrich-catalogue`, `/weekly-report`.
 
 ## Skills
 
