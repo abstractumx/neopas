@@ -1,7 +1,8 @@
 # Ticket site
 
 Sells tickets for club nights and festivals on behalf of venues (Stripe Connect destination
-charges, the agency keeps a commission), e-mails QR tickets, and scans them at the door.
+charges, the agency keeps a commission), keeps the QR tickets in the buyer's account (website
+and iPhone app), and scans them at the door. It sends no e-mail of any kind.
 Next.js (App Router, TypeScript) + Postgres. No UI framework, plain CSS.
 
 ## Run it locally
@@ -38,12 +39,11 @@ missing variable; nothing fails at build or start-up.
 | `DATABASE_URL` | Postgres (Neon). Unset = local PGlite. Required on Vercel. |
 | `STRIPE_SECRET_KEY` | Creating Checkout Sessions (platform account with Connect). |
 | `STRIPE_WEBHOOK_SECRET` | Verifying `POST /api/stripe/webhook`. |
-| `EMAIL_API_KEY`, `EMAIL_FROM` | Resend: ticket, verification and reset e-mails. Without them nothing is sent: development prints the code / link to the server console and shows the code on `/verify`. |
-| `SITE_URL` | Public base URL (Stripe return URLs, e-mail links). |
+| `SITE_URL` | Public base URL (Stripe and sign-in return URLs). |
 | `ADMIN_TOKEN` | Bearer token for `POST /api/admin/sync` (`SITE_ADMIN_TOKEN` in the Python tools). |
 | `STAFF_PIN` | PIN for `/scan`. |
-| `UNSUBSCRIBE_SECRET` | HMAC key for unsubscribe links. |
-| `HUBSPOT_ACCESS_TOKEN` | Unsubscribe sets `agency_opt_in=false`; verified accounts that opted in are upserted as contacts. |
+| `UNSUBSCRIBE_SECRET` | HMAC key for unsubscribe links (in e-mails sent before e-mail stopped; they keep working). |
+| `HUBSPOT_ACCESS_TOKEN` | Unsubscribe and account deletion set `agency_opt_in=false`. Nothing else is sent to HubSpot. |
 | `PASS_CANCEL_HOURS` | Hours before doors until which a pass reservation can be cancelled. Default 24. |
 | `AUTH_SECRET` | 32+ random characters. Signs the OAuth round-trip cookie and the browse-gate pass. Needed in production for Google / Apple sign-in and the gate. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Unset = button hidden. Redirect URI `{SITE_URL}/api/auth/oauth/google/callback`. |
@@ -69,15 +69,14 @@ frontend/            everything that renders
 backend/             everything that runs only on the server
   access.ts          THE access policy: who may browse, who may buy (one config point)
   session-http.ts    session cookies, bearer tokens, same-origin (CSRF) check
-  password.ts        scrypt password hashing
   http.ts            reply(): the only way a JSON endpoint answers
   db/                the single database module (pg or PGlite) + migration runner
   services/          all business logic: events, map, sync, checkout, tickets, scan, voice, unsubscribe,
-                     auth (sign-up, sessions, reset, provider linking), account (profile, tickets, deletion),
+                     auth (sessions, Apple / Google sign-in, development sign-in), account (name, age, tickets, deletion),
                      passes, pass-reservations, pass-entries, discover (information-only listings),
                      early-birds (the early-bird list), profile (taste profile, recommendations),
                      audience (the public "crowd" of an event)
-  integrations/      stripe, resend, hubspot, anthropic, oauth (the only code that calls third parties)
+  integrations/      stripe, hubspot, anthropic, oauth, apple-native (the only code that calls third parties)
 database/            the data
   migrations/        SQL, numbered, applied automatically on first database use
   SCHEMA.md          every table, column, key and rule + a relationship diagram (generated: npm run db:docs)
@@ -117,8 +116,10 @@ export const POST = route(async (req) => reply("POST /api/v1/checkout", await ru
 ```
 
 To add an endpoint: add it to `ApiContract` and `API_ROUTES`, create `app/api/.../route.ts`
-answering with `reply("<its name>", data)`, call it with `callApi`. HTML forms (sign-up,
-sign-in, account) are in `FORM_ROUTES` with their field names; routes called by other systems
+answering with `reply("<its name>", data)`, call it with `callApi`. An endpoint is never
+removed (an app build may call it): when it closes, its entry gets `gone: "<error code>"` and
+`status: 410`, and its route file becomes `export const POST = gone("<its name>")`. HTML forms
+(account, sign-out) are in `FORM_ROUTES` with their field names; routes called by other systems
 (Stripe, the agency tools, Google/Apple) are in `OTHER_ROUTES`. `tests/contract.test.ts` fails
 when a route file is not listed, a listed one does not exist, a form's fields differ, or the
 browser calls the back end other than through `callApi`.
@@ -192,9 +193,11 @@ other than `tokens.css` contains a colour value.
 4. Locally: `stripe listen --forward-to localhost:3000/api/stripe/webhook` and use the
    secret it prints.
 
-The handler is idempotent on the session id. If the ticket e-mail cannot be sent it answers
-500 so Stripe redelivers; a redelivery only retries the e-mail. Buyers can always see their
-QR codes on `/order/success?session_id=...`.
+The handler is idempotent on the session id (or PaymentIntent id for Apple Pay). Nothing is
+e-mailed: once the order and its tickets are stored it answers 200; only a bad signature (400)
+or a failure to store makes Stripe redeliver. Buyers see their QR codes on
+`/order/success?session_id=...` right after paying, under `/account/tickets` and in the app
+(`GET /api/v1/me/tickets`, matched by `payment_ref`).
 
 Each venue needs a connected account id (`stripe_account`) before its tickets can be sold;
 until then checkout refuses with `venue_not_payable`.
@@ -260,16 +263,15 @@ An event can open to a list before everyone else. The agency tools send, per eve
   answers are the same for everyone and cached; whether *this* visitor is on a list loads in
   the browser (`GET /api/v1/me/early-birds`). The page follows the browser's clock between
   two refreshes; the server's clock decides.
-- **Not built**: a reminder e-mail when early birds open (marketing e-mail is the agency
-  tools' job and needs opt-in), a cap on list size, per-person purchase limits beyond the
+- **Not built**: a reminder when early birds open (the site sends no e-mail; in-app
+  notifications are not built), a cap on list size, per-person purchase limits beyond the
   usual 10 per order.
 
 ## Taste profile and crowd
 
 - **Profile**: optional answers on the account (`users.genres`, `age_group`, `night_types`,
   `cities`): music, age group, kind of night, cities. Asked once on one skippable screen
-  after an account is confirmed (`/account/taste`, reached from the code step and from
-  `/account/complete`) and editable under "Your taste" on `/account`. The choices are the
+  after an account is confirmed (`/account/taste`, reached from `/account/complete`) and editable under "Your taste" on `/account`. The choices are the
   catalogue's own genres and cities (`GET /api/v1/filters`). `backend/services/profile.ts`.
 - **Never a condition.** Nothing in checkout, passes or the early-bird list reads the
   profile. It only feeds suggestions and the crowd summary below, and it is deleted with the
@@ -287,7 +289,7 @@ An event can open to a list before everyone else. The agency tools send, per eve
   or name leaves the database. The event page shows it as "Crowd", for information only.
 - **What the answers are used for** is said in one sentence on the form
   (`taste.intro` in `frontend/messages.ts`). If the profile is ever used for anything else
-  (targeting e-mail, for instance), change that sentence and the privacy notice first.
+  (targeting offers, for instance), change that sentence and the privacy notice first.
 
 ## Discover
 
@@ -314,8 +316,8 @@ Who may do what is decided in one file, `backend/access.ts`:
   and `proxy.ts` sends everyone without a signed pass to `/login` (API calls get 401),
   except the paths listed in `ACCESS.alwaysPublic` (sign-in, sign-up, `/legal`, unsubscribe,
   the Stripe webhook, admin sync, the staff scanner with its own PIN).
-- **Buying needs an account** with a verified e-mail and a confirmed legal age
-  (`ACCESS.buying`). `/api/checkout` and `/api/v1/checkout` answer 401 `auth_required`
+- **Buying needs an account** with a verified e-mail (Apple and Google provide one) and a
+  confirmed legal age (`ACCESS.buying`). `/api/checkout` and `/api/v1/checkout` answer 401 `auth_required`
   otherwise. Signed out, nothing looks purchasable: the event page lists ticket types and
   prices as plain text with "Create an account or sign in to buy tickets" (both buttons come
   back to the same page); the same goes for the voice confirmation, pass plans and "Reserve
@@ -327,37 +329,39 @@ Who may do what is decided in one file, `backend/access.ts`:
 
 How accounts work:
 
-- **Three ways in**: e-mail + password, Google, Apple (`openid-client` validates the ID
-  tokens; state, nonce and PKCE on every round trip). Which buttons show is decided by
-  `offeredProviders()` in `backend/integrations/oauth.ts`: in production only providers
-  whose variables are set; elsewhere both, and one without credentials leads to
-  `/login/unavailable` ("Google sign-in is not connected yet"). The logos are inline SVG.
-- **E-mail sign-up** must be confirmed with the **six-digit code** in the e-mail (30 minutes,
-  5 wrong tries lock it, "send me a new code" replaces it). The code is typed on `/verify` by
-  the browser that submitted the sign-up form (a signed `pending_signup` cookie says which
-  account) or by the signed-in, unconfirmed user: the account is never chosen by the form.
-  The same e-mail carries a link for another device; the link asks for the sign-up password.
-  Without `EMAIL_API_KEY` / `EMAIL_FROM`: in development nothing is sent and `/verify` shows
-  the code on the page; in production the e-mail sign-up form is replaced by a notice.
-- **Google / Apple** accounts are verified by the provider and are asked for the 18+ confirmation on first use.
-  A provider identity with a *verified* e-mail is linked to the existing account with that
-  e-mail; a never-verified password account loses its password when that happens.
-- **Passwords**: scrypt (N=2^17, r=8, p=1), 10 characters minimum, no composition rules.
+- **Two ways in, no e-mail**: since 2026-12-05 accounts exist only through Apple or Google
+  on the website and Sign in with Apple in the iPhone app (`POST /api/v1/auth/apple`). There
+  are no passwords, confirmation codes or reset links, and the site sends no e-mail of any
+  kind: the ticket is the QR code on the order page, under My tickets and in the app.
+  `/verify`, `/forgot` and `/reset` (links in old e-mails) redirect to `/login`
+  (`next.config.ts`); the app's old e-mail routes answer 410 `email_accounts_closed`.
+- **Providers**: `openid-client` validates the ID tokens; state, nonce and PKCE on every round
+  trip. Which buttons show is decided by `offeredProviders()` in `backend/integrations/oauth.ts`:
+  in production only providers whose variables are set (none set: the page says sign-in is not
+  available yet); elsewhere both, and one without credentials leads to `/login/unavailable`
+  ("Google sign-in is not connected yet"). The logos are inline SVG.
+- **First sign-in** creates the account, already verified by the provider, and asks once for
+  the 18+ confirmation (`/account/complete`, `POST /api/v1/me/complete`). A provider identity
+  with a *verified* e-mail is linked to the existing account with that e-mail: that is how an
+  account made with e-mail + password before they closed gets back in, with its tickets. A
+  never-verified password account loses its password when that happens. Old password hashes
+  stay in the database (no destructive migration) but sign nobody in.
+- **Development sign-in**: `POST /api/v1/auth/dev` creates a verified, age-confirmed account
+  with a bearer session for the app's automated UI tests. It answers 404 in production.
 - **Sessions**: 32 random bytes, stored only as a SHA-256 hash, 30 days. Web: `httpOnly`,
   `SameSite=Lax`, `Secure` + `__Host-` prefix in production. API clients: the same token as
-  `Authorization: Bearer`. New token on every sign-in; signing out, changing or resetting the
-  password deletes the rows.
+  `Authorization: Bearer`. New token on every sign-in; signing out deletes the row.
 - **CSRF**: every form post and every cookie-authenticated write must carry an `Origin` (or
   `Referer`) of this site; `SITE_URL` must therefore be the address visitors use.
-- **Rate limits** (table `rate_limits`): sign-in 10 / 15 min per e-mail and 20 per address,
-  sign-up 5 / h per e-mail, reset 3 / h per e-mail, verification attempts 20 / 15 min.
-- **No account probing**: sign-in, sign-up and reset answer the same for known and unknown
-  addresses.
-- **HubSpot**: a contact is created/updated (`agency_opt_in=true`, `agency_age_confirmed=true`)
-  only for verified accounts that ticked the marketing box; unticking it or deleting the
-  account sets `agency_opt_in=false`. No token, or HubSpot down: logged and skipped.
-- **Deleting an account** removes the user, sessions and linked identities and blanks the
-  user link and e-mail on its orders (rows are kept for the books; issued tickets still scan).
+- **Rate limits** (table `rate_limits`): Sign in with Apple from the app 20 / 15 min per
+  address, account deletion 10 / 15 min per account.
+- **Marketing consent**: there is no marketing e-mail, so the site no longer asks for it (an
+  old app build may still send `marketing_opt_in`: ignored). The recorded choice of older
+  accounts stays in `users.marketing_opt_in`; nothing is sent to HubSpot except an opt-out
+  when an account is deleted (and from unsubscribe links already sent).
+- **Deleting an account** needs only a confirmation box. It removes the user, sessions and
+  linked identities and blanks the user link and e-mail on its orders (rows are kept for the
+  books; issued tickets still scan).
 - The header's "Sign in / Account" link is a small client component reading a non-secret
   `signed_in` cookie, so public pages do not become per-user.
 
@@ -365,10 +369,9 @@ How accounts work:
 
 - Accounts: the browse-gate pass is a signed cookie valid for the session's lifetime and is
   not revoked server-side (it only unlocks public pages; buying and account pages always
-  check the session in the database). No two-factor sign-in, no e-mail change, no
-  "sign out other devices" button (changing the password does that). `/legal/terms` and
-  `/legal/privacy` are DRAFT placeholders with headings only; the owner must write them with
-  legal advice before launch.
+  check the session in the database). No e-mail change, no "sign out other devices" button.
+  `/legal/terms` and `/legal/privacy` are DRAFT placeholders with headings only; the owner
+  must write them with legal advice before launch.
 - Passes: venue payouts are not wired, refunds are manual (see Passes).
 
 - Commission (`application_fee_amount`) is fixed when the session is created, from the list

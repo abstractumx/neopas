@@ -10,8 +10,6 @@
 .field__hint { display: block; margin-top: var(--s2); font-size: var(--text-xs); color: var(--text-muted); }
 
 .oauth { display: grid; gap: var(--s3); }
-.or { display: flex; align-items: center; gap: var(--s4); color: var(--text-muted); font-size: var(--text-xs); letter-spacing: var(--tracking-label); text-transform: uppercase; }
-.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); font-size: var(--text-sm); }
 .auth-links a { color: var(--text-muted); }
@@ -58,9 +56,6 @@
 .legal { max-width: 68ch; }
 .legal h2 { margin-top: var(--s6); font-size: var(--text-lg); font-weight: 500; }
 .legal h2 + p { margin-top: var(--s2); color: var(--text-muted); }
-
-/* six-digit confirmation code: large, spaced digits */
-.input--code { font-family: var(--font-mono); font-size: var(--text-lg); letter-spacing: 0.4em; text-align: center; }
 
 /* ---------- taste profile: groups of chips (styled checkboxes and radios) ---------- */
 .taste__group { border: 0; margin-inline: 0; padding: 0; min-width: 0; }
