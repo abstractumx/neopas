@@ -28,6 +28,7 @@ Discovery-only launch: no venue has signed a reseller agreement yet, so nothing 
 | Where buyers are | `reports/geo-*.html` | `tools/geo_heatmap.py` |
 | Weekly, catalogue and freshness reports | `reports/weekly-<date>.md`, `reports/catalogue-<date>.md`, `reports/refresh-<date>.md` | `/weekly-report`, `/enrich-catalogue`, `/refresh-events` |
 | Candidate events not yet signed (never sold; on the site only as Discover listings, rule 4) | `knowledge/leads/`, ranking weights in `config/scout.yml`, outreach drafts in `knowledge/leads/outreach/` | `tools/scout.py`; `tools/pay.py publish --only discover` lists every complete, upcoming lead not marked `discover: no` |
+| Business addresses of the festivals and clubs listed in the app, for the owner's commercial proposals | `Business Contact/business-contacts.txt` (a copy: the source is `contact_email` in `knowledge/leads/` and `knowledge/clubs/`) | rewritten by an agent from those files when the owner asks; the owner writes and sends the messages (rule 6 is about customers) |
 | Campaign briefs, copy, results | `campaigns/<id>/` | |
 | Social posts | `campaigns/<id>/social/` | written by agents, posted by hand by the owner |
 | Flyers and posters (print and social) | `campaigns/<id>/flyers/` | `tools/flyer.py` |
