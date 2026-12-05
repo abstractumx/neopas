@@ -29,14 +29,18 @@ export function requireLoginToBrowse(): boolean {
 
 const globalStore = globalThis as unknown as { __devAuthSecret?: string };
 
+/** The shortest AUTH_SECRET that counts as a key. */
+export const AUTH_SECRET_MIN = 32;
+
 /**
  * Key for signed cookies (OAuth round trip, browse-gate pass, the owner's session on
- * /development). Customers' sessions do not depend on it. In development a random per-process
- * key stands in when AUTH_SECRET is unset, so those cookies end when the server restarts.
+ * /development, the door staff's session on /scan). Customers' sessions do not depend on it. In
+ * development a random per-process key stands in when AUTH_SECRET is unset, so those cookies end
+ * when the server restarts.
  */
 export function authSecret(): string | undefined {
   const secret = env("AUTH_SECRET");
-  if (secret && secret.length >= 32) return secret;
+  if (secret && secret.length >= AUTH_SECRET_MIN) return secret;
   if (process.env.NODE_ENV === "production") return undefined;
   globalStore.__devAuthSecret ??= randomBytes(32).toString("hex");
   return globalStore.__devAuthSecret;

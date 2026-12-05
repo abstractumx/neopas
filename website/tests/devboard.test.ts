@@ -257,9 +257,10 @@ describe("development board: the owner's gate", () => {
     assert.equal(isOwnerToken(undefined, PASSPHRASE, SECRET, NOW), false);
     assert.equal(isOwnerToken(token, undefined, SECRET, NOW), false);
     assert.equal(isOwnerToken(token, PASSPHRASE, undefined, NOW), false, "no server key, no session");
-    // Its own token: a door-staff session is not an owner session, whichever secret it was made with.
-    assert.equal(isOwnerToken(makeStaffToken(PASSPHRASE, NOW), PASSPHRASE, SECRET, NOW), false);
-    assert.equal(isOwnerToken(makeStaffToken(SECRET, NOW), PASSPHRASE, SECRET, NOW), false);
+    // Its own token: a door-staff session is not an owner session, even when the staff PIN is
+    // the same text as the passphrase and the same server key signed both.
+    assert.equal(isOwnerToken(makeStaffToken(PASSPHRASE, SECRET, NOW), PASSPHRASE, SECRET, NOW), false);
+    assert.equal(isOwnerToken(makeStaffToken(SECRET, SECRET, NOW), PASSPHRASE, SECRET, NOW), false);
   });
 
   it("a cookie alone does not let the passphrase be guessed: nothing in it can be recomputed without the server key", () => {

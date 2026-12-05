@@ -2,14 +2,16 @@
 // No network, no Stripe/HubSpot/Anthropic keys: every integration is faked.
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { before, describe, it } from "node:test";
+import { before, describe, it, mock } from "node:test";
+import { authSecret } from "../backend/access";
 import { createMemoryDb, type Db } from "../backend/db";
 import { AppError } from "../backend/errors";
 import { requireAdmin } from "../backend/services/admin";
 import { createCheckout, type CheckoutSessionParams } from "../backend/services/checkout";
 import { getEvent, getFacets, listEvents } from "../backend/services/events";
 import { rateLimit } from "../backend/services/ratelimit";
-import { checkPin, isStaffToken, makeStaffToken, scanTicket } from "../backend/services/scan";
+import { makeOwnerToken } from "../backend/services/devboard";
+import { checkPin, isStaffToken, makeStaffToken, scanTicket, STAFF_SESSION_SECONDS, staffSignIn } from "../backend/services/scan";
 import { applySync } from "../backend/services/sync";
 import { buildMap, getMapVenues } from "../backend/services/map";
 import { getOrderBySession, handleStripeEvent } from "../backend/services/tickets";
@@ -508,18 +510,187 @@ describe("stripe webhook handler", () => {
       await rejects(scanTicket(db, "", "tonight-a", at), "invalid_request");
       await rejects(scanTicket(db, codes[0], "", at), "invalid_request");
     });
-    it("checks the staff PIN and session token", () => {
-      assert.throws(() => checkPin("0000", "4321"), { code: "wrong_pin" });
-      assert.throws(() => checkPin(4321, "4321"), { code: "wrong_pin" });
-      assert.throws(() => checkPin("4321", undefined), { code: "not_configured" });
-      assert.doesNotThrow(() => checkPin("4321", "4321"));
-      const token = makeStaffToken("4321", NOW);
-      assert.equal(isStaffToken(token, "4321", NOW), true);
-      assert.equal(isStaffToken(token, "9999", NOW), false, "changing the PIN invalidates sessions");
-      assert.equal(isStaffToken(token, "4321", new Date(NOW.getTime() + 13 * 3600_000)), false, "expires");
-      assert.equal(isStaffToken(`9999999999.${"0".repeat(64)}`, "4321", NOW), false, "forged");
-      assert.equal(isStaffToken(undefined, "4321", NOW), false);
-    });
+  });
+});
+
+describe("door staff session", () => {
+  // Made up for these tests: the site's server key (AUTH_SECRET) signs the staff cookie.
+  const KEY = "made-up-server-key-0123456789abcdef-0123456789";
+  const OTHER_KEY = "another-made-up-key-fedcba9876543210-fedcba98";
+  const PIN = "4321";
+  const hmac = (key: string, message: string) => createHmac("sha256", key).update(message).digest("hex");
+  const exp = String(Math.floor(NOW.getTime() / 1000) + 12 * 3600);
+  /** The cookie as it was signed before the server key did it: keyed with the PIN alone. */
+  const oldFormat = (pin: string) => `${exp}.${hmac(`staff-session:${pin}`, exp)}`;
+  const environment = process.env as Record<string, string | undefined>;
+  const setEnv = (values: Record<string, string | undefined>) => {
+    for (const [name, value] of Object.entries(values)) {
+      if (value === undefined) delete environment[name];
+      else environment[name] = value;
+    }
+  };
+
+  it("checks the staff PIN", () => {
+    const logged = mock.method(console, "error", () => {});
+    try {
+      assert.throws(() => checkPin("0000", PIN), { code: "wrong_pin", status: 401 });
+      assert.throws(() => checkPin(4321, PIN), { code: "wrong_pin" });
+      assert.throws(() => checkPin("", PIN), { code: "wrong_pin" });
+      assert.throws(() => checkPin(PIN, undefined), { code: "not_configured", status: 503 });
+      assert.doesNotThrow(() => checkPin(PIN, PIN));
+    } finally {
+      logged.mock.restore();
+    }
+  });
+
+  it("signs a 12-hour token with the server key, over the expiry and the PIN", () => {
+    const token = makeStaffToken(PIN, KEY, NOW);
+    assert.equal(STAFF_SESSION_SECONDS, 12 * 3600);
+    assert.equal(token, `${exp}.${hmac(KEY, `staff-session:${exp}:${PIN}`)}`);
+    assert.equal(isStaffToken(token, PIN, KEY, NOW), true);
+    assert.equal(isStaffToken(token, PIN, KEY, new Date(NOW.getTime() + 12 * 3600_000 - 1000)), true);
+    assert.equal(isStaffToken(token, PIN, KEY, new Date(NOW.getTime() + 12 * 3600_000 + 1000)), false, "expires");
+    assert.equal(isStaffToken(token, "9999", KEY, NOW), false, "changing the PIN ends every session");
+    assert.equal(isStaffToken(token, PIN, OTHER_KEY, NOW), false, "a token signed with another server key is refused");
+    assert.equal(isStaffToken(makeStaffToken(PIN, OTHER_KEY, NOW), PIN, KEY, NOW), false);
+    assert.equal(isStaffToken(`9999999999.${token.split(".")[1]}`, PIN, KEY, NOW), false, "a later expiry needs a new signature");
+    assert.equal(isStaffToken(`9999999999.${"0".repeat(64)}`, PIN, KEY, NOW), false, "forged");
+    assert.equal(isStaffToken(`${token}.more`, PIN, KEY, NOW), false);
+    assert.equal(isStaffToken(token.replace(".", ""), PIN, KEY, NOW), false);
+    assert.equal(isStaffToken("", PIN, KEY, NOW), false);
+    assert.equal(isStaffToken(undefined, PIN, KEY, NOW), false);
+    assert.equal(isStaffToken(token, undefined, KEY, NOW), false, "no PIN configured, no session");
+    // An owner's session on /development is not a staff session, even with the same text and the same key.
+    assert.equal(isStaffToken(makeOwnerToken(PIN, KEY, NOW), PIN, KEY, NOW), false);
+  });
+
+  it("refuses a token made with the PIN alone, and never takes the PIN as the key", () => {
+    // The format this replaced: staff sign in again, there is nothing to migrate.
+    assert.equal(isStaffToken(oldFormat(PIN), PIN, KEY, NOW), false);
+    assert.equal(isStaffToken(oldFormat(PIN), PIN, PIN, NOW), false);
+    assert.equal(isStaffToken(oldFormat(PIN), PIN, `staff-session:${PIN}`, NOW), false);
+    // No server key, or one too short to be a key: no token is a session, not even one made
+    // with that same missing or short key, or with the PIN in the key's place.
+    const token = makeStaffToken(PIN, KEY, NOW);
+    for (const noKey of [undefined, "", PIN, "a-key-of-thirty-one-characters-"]) {
+      assert.equal(isStaffToken(token, PIN, noKey, NOW), false, String(noKey));
+      assert.equal(isStaffToken(makeStaffToken(PIN, noKey ?? "", NOW), PIN, noKey, NOW), false, String(noKey));
+      assert.equal(isStaffToken(makeStaffToken(PIN, PIN, NOW), PIN, noKey, NOW), false, String(noKey));
+    }
+    assert.equal(isStaffToken(makeStaffToken(PIN, "a-key-of-thirty-two-characters--", NOW), PIN, "a-key-of-thirty-two-characters--", NOW), true);
+  });
+
+  it("a copied cookie does not give the PIN away: no four-digit PIN can be checked against it without the server key", () => {
+    const signature = makeStaffToken(PIN, KEY, NOW).split(".")[1];
+    let checkable = 0;
+    for (let n = 0; n < 10_000; n++) {
+      const pin = String(n).padStart(4, "0");
+      // What someone holding only the cookie could compute for each PIN they try.
+      const keyless = [hmac(`staff-session:${pin}`, exp), hmac(pin, exp), hmac(pin, `staff-session:${exp}:${pin}`), hmac("", `staff-session:${exp}:${pin}`)];
+      if (keyless.includes(signature)) checkable++;
+    }
+    assert.equal(checkable, 0);
+    assert.notEqual(makeStaffToken(PIN, OTHER_KEY, NOW).split(".")[1], signature, "the same PIN signs differently under another key");
+  });
+
+  it("signs in with the right PIN only, and with nobody while the PIN or the server key is missing", () => {
+    const logged = mock.method(console, "error", () => {});
+    const refusal = (fn: () => unknown): AppError => {
+      try {
+        fn();
+      } catch (err) {
+        if (err instanceof AppError) return err;
+        throw err;
+      }
+      throw new Error("expected a refusal");
+    };
+    try {
+      assert.equal(staffSignIn(PIN, PIN, KEY, NOW), makeStaffToken(PIN, KEY, NOW));
+      for (const wrong of ["0000", "43210", "", 4321, null, undefined, [PIN], KEY]) {
+        assert.throws(() => staffSignIn(wrong, PIN, KEY, NOW), { code: "wrong_pin", status: 401 });
+      }
+      assert.equal(logged.mock.callCount(), 0, "a wrong PIN is not a configuration problem");
+
+      // No PIN configured (as before): switched off, with a line in the server log.
+      const noPin = refusal(() => staffSignIn(PIN, undefined, KEY, NOW));
+      assert.deepEqual([noPin.status, noPin.code], [503, "not_configured"]);
+      assert.equal(logged.mock.calls.at(-1)?.arguments[0], "[config] STAFF_PIN is not set, so door scanning is switched off.");
+
+      // No usable server key (production without AUTH_SECRET): the same answer for the staff
+      // member, right PIN or wrong, and the log names the variable. The PIN never signs instead.
+      for (const noKey of [undefined, "", PIN, "a-key-of-thirty-one-characters-"]) {
+        for (const typed of [PIN, "0000", ""]) {
+          const before = logged.mock.callCount();
+          const noServerKey = refusal(() => staffSignIn(typed, PIN, noKey, NOW));
+          assert.deepEqual([noServerKey.status, noServerKey.code, noServerKey.message], [503, "not_configured", noPin.message], `${noKey} / ${typed}`);
+          const line = String(logged.mock.calls.at(-1)?.arguments[0]);
+          assert.ok(logged.mock.callCount() === before + 1 && line.startsWith("[config] AUTH_SECRET (32 or more characters") && line.endsWith("so door scanning is switched off."), line);
+          assert.ok(!line.includes(PIN), "the log never holds the PIN");
+        }
+      }
+      assert.equal(noPin.message, "Door scanning is not available yet. Please try again later.");
+    } finally {
+      logged.mock.restore();
+    }
+  });
+
+  it("production without AUTH_SECRET: the sign-in route refuses, and no cookie is a session", async () => {
+    const { POST } = await import("../app/api/scan/login/route");
+    (globalThis as unknown as { __siteDb: Promise<Db> }).__siteDb = Promise.resolve(db);
+    const saved = { NODE_ENV: environment.NODE_ENV, STAFF_PIN: environment.STAFF_PIN, AUTH_SECRET: environment.AUTH_SECRET };
+    const logged = mock.method(console, "error", () => {});
+    let address = 0;
+    const signIn = async (pin: string) => {
+      const res = await POST(new Request("https://site.test/api/scan/login", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.${++address}` },
+        body: JSON.stringify({ pin }),
+      }), undefined as never);
+      return { status: res.status, code: (await res.json()).error?.code, cookie: res.headers.get("set-cookie") };
+    };
+    try {
+      for (const key of [undefined, "", "only-thirty-one-characters-long"]) {
+        setEnv({ NODE_ENV: "production", STAFF_PIN: PIN, AUTH_SECRET: key });
+        assert.equal(authSecret(), undefined);
+        assert.deepEqual(await signIn(PIN), { status: 503, code: "not_configured", cookie: null }, `right PIN, key ${key}`);
+        assert.deepEqual(await signIn("0000"), { status: 503, code: "not_configured", cookie: null }, `wrong PIN, key ${key}`);
+        assert.ok(String(logged.mock.calls.at(-1)?.arguments[0]).startsWith("[config] AUTH_SECRET"));
+        // Nothing is scannable either: with no key, no cookie passes the check the page and the scan route make.
+        for (const cookie of [makeStaffToken(PIN, KEY), oldFormat(PIN), makeStaffToken(PIN, PIN), makeStaffToken(PIN, key ?? "")]) {
+          assert.equal(isStaffToken(cookie, environment.STAFF_PIN, authSecret()), false);
+        }
+      }
+      // With the key back, a wrong PIN is a wrong PIN again (the right one goes on to set the cookie).
+      setEnv({ NODE_ENV: "production", STAFF_PIN: PIN, AUTH_SECRET: KEY });
+      assert.deepEqual(await signIn("0000"), { status: 401, code: "wrong_pin", cookie: null });
+      assert.equal(isStaffToken(staffSignIn(PIN, environment.STAFF_PIN, authSecret()), PIN, KEY), true);
+      // No PIN configured reads the same as no key.
+      setEnv({ NODE_ENV: "production", STAFF_PIN: undefined, AUTH_SECRET: KEY });
+      assert.deepEqual(await signIn(PIN), { status: 503, code: "not_configured", cookie: null });
+    } finally {
+      logged.mock.restore();
+      setEnv(saved);
+    }
+  });
+
+  it("the scanner page and both scan routes hand the server key to the session check", async () => {
+    const { readFileSync } = await import("node:fs");
+    const read = (file: string) => readFileSync(file, "utf8");
+    const check = 'env("STAFF_PIN"), authSecret())';
+    assert.ok(read("app/scan/page.tsx").includes(`isStaffToken((await cookies()).get(STAFF_COOKIE)?.value, ${check}`));
+    assert.ok(read("app/api/scan/route.ts").includes(`if (!isStaffToken(token, ${check}) throw new AppError(401, "staff_login_required"`));
+    const login = read("app/api/scan/login/route.ts");
+    assert.ok(login.includes(`staffSignIn(isPlainObject(body) ? body.pin : undefined, ${check}`));
+    // Attempts are still counted, per address, before the PIN is looked at; the cookie keeps its name and attributes.
+    assert.ok(login.indexOf("rateLimit(await getDb(), `pin:${clientIp(req)}`, 10, 900)") > 0 && login.indexOf("rateLimit(") < login.indexOf("staffSignIn("));
+    for (const part of ["cookies()).set(STAFF_COOKIE, token, {", "httpOnly: true", 'secure: process.env.NODE_ENV === "production"', 'sameSite: "strict"', 'path: "/"', "maxAge: STAFF_SESSION_SECONDS"]) {
+      assert.ok(login.includes(part), part);
+    }
+    // Nothing outside the service makes a token, and the service never signs with the PIN as the key.
+    for (const file of ["app/scan/page.tsx", "app/api/scan/route.ts", "app/api/scan/login/route.ts"]) assert.ok(!read(file).includes("makeStaffToken"), file);
+    const service = read("backend/services/scan.ts");
+    assert.ok(!/hmacHex\(\s*`staff-session|hmacHex\(staffPin/.test(service));
+    assert.equal(service.split("hmacHex(").length, 2, "one place signs: staffSignature, keyed with the server key");
   });
 });
 

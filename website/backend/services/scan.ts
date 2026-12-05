@@ -4,7 +4,7 @@ import { AppError, badRequest, notConfigured } from "../errors";
 import { hmacHex, safeEqual } from "../security";
 import type { ScanResult } from "@shared/types";
 import { isSlug, normalizeTicketCode } from "@shared/validation";
-import { authSecret } from "../access";
+import { AUTH_SECRET_MIN, authSecret } from "../access";
 import { looksLikeEntryCode, looksLikeHolderCode, readEntryCode, readHolderCode } from "./pass-entry-code";
 import { getActivePassRow } from "./passes";
 import { recordPassEntry } from "./pass-entries";
@@ -19,17 +19,42 @@ export function checkPin(pin: unknown, staffPin: string | undefined): void {
   }
 }
 
-/** Session token: "<expiry>.<hmac>" keyed with the PIN, so changing the PIN logs everyone out. */
-export function makeStaffToken(staffPin: string, now: Date = new Date()): string {
-  const exp = Math.floor(now.getTime() / 1000) + STAFF_SESSION_SECONDS;
-  return `${exp}.${hmacHex(`staff-session:${staffPin}`, String(exp))}`;
+/** A server key long enough to sign with (the floor authSecret() puts on AUTH_SECRET). */
+const usableKey = (secret: string | undefined): secret is string => !!secret && secret.length >= AUTH_SECRET_MIN;
+
+/** What the server key signs: the expiry and the PIN, so changing the PIN logs everyone out. */
+const staffSignature = (staffPin: string, secret: string, exp: string) => hmacHex(secret, `staff-session:${exp}:${staffPin}`);
+
+/**
+ * Session token: "<expiry>.<hmac>", keyed with the site's server key (authSecret() in
+ * backend/access.ts). The PIN is part of what is signed, never the key: a PIN is a small
+ * secret, and a cookie keyed with it would let whoever copies one find the PIN by trying
+ * values on their own computer.
+ */
+export function makeStaffToken(staffPin: string, secret: string, now: Date = new Date()): string {
+  const exp = String(Math.floor(now.getTime() / 1000) + STAFF_SESSION_SECONDS);
+  return `${exp}.${staffSignature(staffPin, secret, exp)}`;
 }
 
-export function isStaffToken(token: string | undefined, staffPin: string | undefined, now: Date = new Date()): boolean {
-  if (!token || !staffPin) return false;
-  const [exp, sig] = token.split(".");
-  if (!exp || !sig || !/^\d+$/.test(exp)) return false;
-  return safeEqual(sig, hmacHex(`staff-session:${staffPin}`, exp)) && Number(exp) > now.getTime() / 1000;
+/** Never true without a PIN and a usable server key: the PIN does not stand in as the key. */
+export function isStaffToken(token: string | undefined, staffPin: string | undefined, secret: string | undefined, now: Date = new Date()): boolean {
+  if (!token || !staffPin || !usableKey(secret)) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !/^\d{1,12}$/.test(parts[0]) || !parts[1]) return false;
+  return safeEqual(parts[1], staffSignature(staffPin, secret, parts[0])) && Number(parts[0]) > now.getTime() / 1000;
+}
+
+/**
+ * One PIN sign-in on /scan: the token for the staff cookie, or a refusal. With no STAFF_PIN, or
+ * no usable server key (production without AUTH_SECRET), door scanning is switched off: nobody
+ * signs in whatever they type, the staff member reads the same plain sentence in both cases,
+ * and the server log names the missing variable. `secret` is authSecret().
+ */
+export function staffSignIn(pin: unknown, staffPin: string | undefined, secret: string | undefined, now: Date = new Date()): string {
+  if (!staffPin) throw notConfigured("STAFF_PIN", "Door scanning");
+  if (!usableKey(secret)) throw notConfigured(`AUTH_SECRET (${AUTH_SECRET_MIN} or more characters; it signs the staff session)`, "Door scanning");
+  checkPin(pin, staffPin);
+  return makeStaffToken(staffPin, secret, now);
 }
 
 const iso = (v: unknown) => new Date(v as string | Date).toISOString();
