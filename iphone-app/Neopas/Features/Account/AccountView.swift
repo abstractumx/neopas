@@ -9,6 +9,7 @@ struct AccountView: View {
     var asSheet = false
 
     @Environment(AppSession.self) private var session
+    @Environment(SavedStore.self) private var saved
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State private var adult = false
@@ -276,6 +277,7 @@ struct AccountView: View {
         }
         do {
             let revoked = try await session.deleteAccount(appleCode: code)
+            saved.clear()
             notice = code != nil && !revoked
                 ? "Your account is deleted. To also remove NEOPAS from your Apple ID, open Settings, tap your name, then Sign in with Apple."
                 : "Your account is deleted."

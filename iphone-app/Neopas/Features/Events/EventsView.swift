@@ -3,14 +3,25 @@ import SwiftUI
 /// Upcoming events on sale, with the same quick filters as the website, the way into the
 /// early-bird festivals, the events that fit what the person said they like, and festivals and
 /// clubs worldwide that we do not sell (name, dates, place and a link to their official site).
+/// A search field and the Saved switch narrow all of it to what the person is looking for.
 struct EventsView: View {
     /// The way into the early-bird festivals, as a navigation value.
     private struct EarlyBirdsRoute: Hashable {}
+    /// What the list was loaded for; it loads again when this changes.
+    private struct Reload: Hashable {
+        let filter: Filter
+        let everything: Bool
+    }
 
     enum Filter: String, CaseIterable { case all = "All", tonight = "Tonight", clubs = "Clubs", festivals = "Festivals" }
 
     @Environment(AppSession.self) private var session
+    @Environment(SavedStore.self) private var saved
     @State private var filter = Filter.all
+    /// What the person typed in the search field.
+    @State private var query = ""
+    /// Only the events saved on this phone.
+    @State private var savedOnly = false
     @State private var events: [Event] = []
     @State private var next: String?
     @State private var loading = false
@@ -21,8 +32,11 @@ struct EventsView: View {
     /// Information-only listings: not sold here, tickets on the organiser's own site.
     @State private var worldwide: [DiscoverListing] = []
 
-    private var showsEarly: Bool { !early.isEmpty && (filter == .all || filter == .festivals) }
-    private var showsForYou: Bool { !forYou.isEmpty && filter == .all }
+    private var needle: String { query.trimmingCharacters(in: .whitespaces) }
+    /// Searching, or looking at the saved ones: the list shows results only, from every event.
+    private var narrowing: Bool { savedOnly || !needle.isEmpty }
+    private var showsEarly: Bool { !narrowing && !early.isEmpty && (filter == .all || filter == .festivals) }
+    private var showsForYou: Bool { !narrowing && !forYou.isEmpty && filter == .all }
 
     var body: some View {
         NavigationStack {
@@ -64,18 +78,32 @@ struct EventsView: View {
                         Button("Try again") { Task { await load(more: false) } }
                     }
                     .listRowSeparator(.hidden)
-                } else if events.isEmpty && !loading && shownWorldwide.isEmpty {
+                } else if narrowing && shownEvents.isEmpty && shownWorldwide.isEmpty && !loading {
+                    Group {
+                        if !needle.isEmpty {
+                            ContentUnavailableView.search(text: needle)
+                        } else if saved.keys.isEmpty {
+                            ContentUnavailableView("Nothing saved yet", systemImage: "bookmark",
+                                                   description: Text("Open an event and tap the bookmark to keep it here. Saved events stay on this phone."))
+                        } else {
+                            ContentUnavailableView("No saved events here", systemImage: "bookmark",
+                                                   description: Text("None of your saved events is in this list."))
+                        }
+                    }
+                    .listRowSeparator(.hidden)
+                } else if !narrowing && events.isEmpty && !loading && shownWorldwide.isEmpty {
                     ContentUnavailableView("No events on sale yet", systemImage: "calendar",
                                            description: Text("New dates appear here as soon as they go on sale."))
                         .listRowSeparator(.hidden)
-                } else if events.isEmpty && !loading {
+                } else if !narrowing && events.isEmpty && !loading {
                     Notice(text: "Tickets in the app are coming soon. Meanwhile, here are festivals and clubs around the world, each with a link to its official site.")
                         .listRowSeparator(.hidden)
                 }
                 Section {
-                    ForEach(events) { event in
-                        NavigationLink(value: event) { EventRow(event: event, reasons: session.reasons(for: event.slug)) }
+                    ForEach(shownEvents) { event in
+                        NavigationLink(value: event) { EventRow(event: event, reasons: session.reasons(for: event.slug), saved: saved.has(event)) }
                             .accessibilityIdentifier("event-row")
+                            .swipeActions { SaveSwipe(isSaved: saved.has(event)) { saved.toggle(event) } }
                             .task { if event.id == events.last?.id { await load(more: true) } }
                     }
                 } header: {
@@ -87,8 +115,9 @@ struct EventsView: View {
                 if !shownWorldwide.isEmpty {
                     Section {
                         ForEach(shownWorldwide) { listing in
-                            NavigationLink(value: listing) { WorldwideRow(listing: listing) }
+                            NavigationLink(value: listing) { WorldwideRow(listing: listing, saved: saved.has(listing)) }
                                 .accessibilityIdentifier("discover-row")
+                                .swipeActions { SaveSwipe(isSaved: saved.has(listing)) { saved.toggle(listing) } }
                         }
                     } header: {
                         Text("Worldwide")
@@ -98,14 +127,41 @@ struct EventsView: View {
                 }
             }
             .listStyle(.plain)
-            .navigationTitle("Events")
+            .navigationTitle(savedOnly ? "Saved" : "Events")
+            .searchable(text: $query, prompt: "Name, city, country or music")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { savedOnly.toggle() } label: {
+                        Label("Saved", systemImage: savedOnly ? "bookmark.fill" : "bookmark")
+                    }
+                    .accessibilityIdentifier("saved-filter")
+                    .accessibilityValue(savedOnly ? "on" : "off")
+                    .accessibilityHint("Shows only the events you saved")
+                }
+            }
             .navigationDestination(for: Event.self) { EventDetailView(event: $0) }
             .navigationDestination(for: DiscoverListing.self) { DiscoverDetailView(listing: $0) }
             .navigationDestination(for: EarlyBirdsRoute.self) { _ in EarlyBirdsView(events: early) }
-            .refreshable { await load(more: false) }
-            .task(id: filter) { await load(more: false) }
+            .refreshable { await reload() }
+            .task(id: Reload(filter: filter, everything: narrowing)) { await reload() }
             .task(id: session.recommendations.map(\.slug)) { await loadForYou() }
-            .onChange(of: session.wake) { Task { await load(more: false) } }
+            .onChange(of: session.wake) { Task { await reload() } }
+        }
+    }
+
+    /// The first page; then, for a search or the saved list, the other pages too, because they look
+    /// through every event and not only the ones scrolled to so far.
+    private func reload() async {
+        await load(more: false)
+        for _ in 0..<20 where narrowing && next != nil && !Task.isCancelled { await load(more: true) }
+    }
+
+    /// The events on sale that fit the search and the Saved switch.
+    private var shownEvents: [Event] {
+        guard narrowing else { return events }
+        return events.filter { event in
+            (!savedOnly || saved.has(event))
+                && Search.matches(needle, in: [event.title, event.lineup, event.venue.name, event.venue.genres, Format.place(event.venue.city, event.venue.country)])
         }
     }
 
@@ -132,14 +188,19 @@ struct EventsView: View {
         if !more { await loadWorldwide() }
     }
 
-    /// The worldwide listings that fit the chosen filter: clubs, festivals, or those on tonight.
+    /// The worldwide listings that fit the chosen filter (clubs, festivals, or those on tonight),
+    /// the search and the Saved switch.
     private var shownWorldwide: [DiscoverListing] {
-        switch filter {
+        let ofKind: [DiscoverListing] = switch filter {
         case .all: worldwide
         case .clubs: worldwide.filter { EventCategory(type: $0.type) == .club }
         case .festivals: worldwide.filter { EventCategory(type: $0.type) == .festival }
-        case .tonight:
-            worldwide.filter { $0.date <= Self.today && Self.today <= ($0.endDate ?? $0.date) }
+        case .tonight: worldwide.filter { $0.date <= Self.today && Self.today <= ($0.endDate ?? $0.date) }
+        }
+        guard narrowing else { return ofKind }
+        return ofKind.filter { listing in
+            (!savedOnly || saved.has(listing))
+                && Search.matches(needle, in: [listing.name, listing.genres, Format.place(listing.city, listing.country)])
         }
     }
 
@@ -180,11 +241,14 @@ struct EventRow: View {
     let event: Event
     /// Why this event fits the person ("genre", "city", ...); empty when it is not a suggestion.
     var reasons: [String] = []
+    /// Saved on this phone: marked with a bookmark.
+    var saved = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(event.title).font(.headline)
+                if saved { SavedMark() }
                 if event.tonight { Tag(text: "Tonight") }
                 if event.earlyAccess?.phase == "early" { Tag(text: "Early birds") }
             }
@@ -227,6 +291,7 @@ struct Tag: View {
 /// A festival or club we do not sell: what, when, where, and that tickets are on its official site.
 private struct WorldwideRow: View {
     let listing: DiscoverListing
+    var saved = false
 
     var body: some View {
         let category = EventCategory(type: listing.type)
@@ -237,12 +302,47 @@ private struct WorldwideRow: View {
                 .background(Circle().strokeBorder(category.color, lineWidth: 1.5))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(listing.name).font(.headline)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(listing.name).font(.headline)
+                    if saved { SavedMark() }
+                }
                 Text(Format.day(listing.date, to: listing.endDate)).font(.subheadline).foregroundStyle(.secondary)
                 Text("\(Format.place(listing.city, listing.country)) · \(category.singular)").font(.subheadline).foregroundStyle(.secondary)
                 Text("Tickets on the official site").font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// The small bookmark next to the name of an event saved on this phone.
+private struct SavedMark: View {
+    var body: some View {
+        Image(systemName: "bookmark.fill")
+            .font(.caption)
+            .foregroundStyle(Color.accentColor)
+            .accessibilityLabel("Saved")
+    }
+}
+
+/// Swiping a row saves the event, or removes it from the saved ones.
+private struct SaveSwipe: View {
+    let isSaved: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            Label(isSaved ? "Remove" : "Save", systemImage: isSaved ? "bookmark.slash" : "bookmark")
+        }
+        .tint(.accentColor)
+    }
+}
+
+/// Search as people type it: every word has to appear somewhere, whatever its case or accents.
+enum Search {
+    static func matches(_ query: String, in fields: [String]) -> Bool {
+        query.split(whereSeparator: \.isWhitespace).allSatisfy { word in
+            fields.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
     }
 }

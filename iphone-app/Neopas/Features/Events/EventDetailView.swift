@@ -12,6 +12,7 @@ struct EventDetailView: View {
     }
 
     @Environment(AppSession.self) private var session
+    @Environment(SavedStore.self) private var saved
     @State var event: Event
     @State private var typeId: String?
     @State private var quantity = 1
@@ -93,6 +94,9 @@ struct EventDetailView: View {
         }
         .navigationTitle(event.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { SaveButton(isSaved: saved.has(event)) { saved.toggle(event) } }
+        }
         .sheet(item: $payment, onDismiss: { Task { await reload(); await afterPaymentPage() } }) { SafariView(url: $0.url).ignoresSafeArea() }
         .sheet(item: $confirmation) { PurchaseConfirmationView(paymentRef: $0.paymentRef, eventSlug: event.slug, eventTitle: event.title, known: $0.known) }
         .sheet(isPresented: $showAccount) { AccountView(asSheet: true) }

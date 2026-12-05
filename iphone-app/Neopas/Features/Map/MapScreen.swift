@@ -230,6 +230,7 @@ private struct PinBadge: View {
 /// An event we do not sell: name, dates, place and one link to the organiser's own site.
 struct DiscoverDetailView: View {
     let listing: DiscoverListing
+    @Environment(SavedStore.self) private var saved
     @State private var page: WebPage?
 
     var body: some View {
@@ -261,6 +262,9 @@ struct DiscoverDetailView: View {
         }
         .navigationTitle(listing.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { SaveButton(isSaved: saved.has(listing)) { saved.toggle(listing) } }
+        }
         .sheet(item: $page) { SafariView(url: $0.url).ignoresSafeArea() }
     }
 }

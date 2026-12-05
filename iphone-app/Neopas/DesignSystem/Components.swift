@@ -47,3 +47,17 @@ struct Notice: View {
             .foregroundStyle(error ? Color.red : Color.secondary)
     }
 }
+
+/// The bookmark on an event's page: keeps the event under Saved on this phone, or removes it.
+struct SaveButton: View {
+    let isSaved: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            Label(isSaved ? "Remove from saved" : "Save", systemImage: isSaved ? "bookmark.fill" : "bookmark")
+        }
+        .sensoryFeedback(.selection, trigger: isSaved)
+        .accessibilityIdentifier("save-event")
+    }
+}

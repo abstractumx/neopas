@@ -4,12 +4,14 @@ import SwiftUI
 @main
 struct NeopasApp: App {
     @State private var session = AppSession()
+    @State private var saved = SavedStore()
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(session)
+                .environment(saved)
                 .task { await session.refresh() }
                 #if DEBUG
                 .task { if UserDefaults.standard.bool(forKey: "storeSelfTest") { print(LocalStore.shared.selfTest()) } }
