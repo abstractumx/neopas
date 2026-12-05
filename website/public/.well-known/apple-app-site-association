@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TODO_TEAM_ID.TODO.bundle.identifier"],
+        "components": [
+          { "/": "/events/*", "comment": "TODO: replace appIDs with <Apple Team ID>.<bundle id> before shipping the iOS app" }
+        ]
+      }
+    ]
+  }
+}

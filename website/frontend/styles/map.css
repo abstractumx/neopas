@@ -1,0 +1,87 @@
+/* World map (inline SVG) and the venue directory below it. */
+.map { border-block: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.map::-webkit-scrollbar { display: none; }
+.map__svg { display: block; width: 100%; height: auto; min-width: 560px; overflow: visible; }
+.map--compact { overflow: hidden; }
+.map--compact .map__svg { min-width: 0; }
+.map__land { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+/* Marker sizes are in map units, so they shrink with the SVG on narrow screens; this
+   factor scales each circle about its own centre to keep them tappable. */
+.map { --marker-scale: 1.7; }
+.map--compact { --marker-scale: 2; }
+@media (min-width: 720px) {
+  .map, .map--compact { --marker-scale: 1; }
+}
+.marker circle { transform-box: fill-box; transform-origin: center; transform: scale(var(--marker-scale)); }
+.marker { color: var(--text); outline: none; cursor: pointer; }
+.marker--tonight { color: var(--accent); }
+.marker__hit { fill: transparent; }
+.marker__dot { fill: currentColor; stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: opacity var(--fast) var(--ease); }
+.marker__ring { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.marker__pass { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+/* information-only listings: hollow and quieter than venues we sell */
+.marker--discover { color: var(--text-muted); }
+.marker--discover .marker__dot { fill: var(--bg); stroke: currentColor; stroke-width: 1.5; }
+.marker__focus { fill: none; stroke: var(--text); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0; }
+.marker:focus-visible .marker__focus { opacity: 1; }
+.marker__label {
+  fill: var(--text);
+  stroke: var(--bg);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  font-family: var(--font);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fast) var(--ease);
+}
+.marker:hover .marker__label, .marker:focus-visible .marker__label { opacity: 1; }
+@media (max-width: 719px) {
+  /* too small to read at phone width; the link name and the venue list carry the text */
+  .map--compact .marker__label { display: none; }
+}
+.map__svg:hover .marker:not(:hover) .marker__dot { opacity: 0.6; }
+
+.map-legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin-top: var(--s3); font-size: var(--text-xs); color: var(--text-muted); }
+.map-legend li { display: flex; align-items: center; gap: var(--s2); }
+.map-legend__dot { width: 8px; height: 8px; margin: 3px; border-radius: 50%; background: var(--text); }
+.map-legend__dot--ring { outline: 1px solid var(--text); outline-offset: 2px; }
+.map-legend__dot--tonight { background: var(--accent); }
+.map-legend__dot--discover { background: var(--bg); border: 1.5px solid var(--text-muted); }
+.map-legend__dot--pass { outline: 1px dashed var(--text); outline-offset: 3px; }
+.map-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s5); padding-bottom: var(--s3); }
+.map-head a { color: var(--text-muted); font-size: var(--text-sm); text-decoration: none; transition: color var(--fast) var(--ease); }
+.map-head a:hover { color: var(--text); }
+
+.directory { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s6) var(--s5); }
+.directory__group ul { margin-top: var(--s2); border-top: 1px solid var(--line); }
+.directory__item { display: block; padding-block: var(--s3); border-bottom: 1px solid var(--line); text-decoration: none; }
+.directory__item b { display: block; font-weight: 400; transition: color var(--fast) var(--ease); }
+.directory__meta { display: block; font-size: var(--text-sm); color: var(--text-muted); }
+.directory__item .tag { display: block; margin-top: var(--s1); }
+.directory__item:hover b { color: var(--accent); }
+
+/* Zoom and pan (MapZoom). --zoom is set on the svg; markers are scaled back by it so they keep
+   their size on screen while the land grows. */
+.map--zoom { overflow: hidden; }
+.map--zoom .map__svg { min-width: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.map--zoom .map__svg:active { cursor: grabbing; }
+.map--zoom .map__svg[data-zoomed] { overflow: hidden; touch-action: none; }
+.map__frame { position: relative; }
+.marker__body { transform: scale(calc(1 / var(--zoom, 1))); }
+/* close enough for names to fit: show them all, not only on hover */
+.map__svg[data-labels] .marker__label { opacity: 1; }
+/* phones: a row under the map, so the buttons do not cover it; wider screens: stacked in the corner */
+.map__controls { display: flex; width: max-content; margin-top: var(--s2); border: 1px solid var(--line-strong); background: var(--bg); }
+.map__control { width: 44px; height: 44px; border: 0; border-right: 1px solid var(--line-strong); background: none; color: var(--text); font: inherit; font-size: var(--text-lg); line-height: 1; cursor: pointer; transition: color var(--fast) var(--ease), background var(--fast) var(--ease); }
+.map__control:last-child { border-right: 0; }
+.map__control--reset { font-size: var(--text-md); }
+.map__control:hover:not(:disabled) { background: var(--surface-2); color: var(--accent); }
+.map__control:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.map__control:disabled { color: var(--line-strong); cursor: default; }
+.map__hint { padding-block: var(--s2); font-size: var(--text-xs); color: var(--text-muted); }
+@media (min-width: 720px) {
+  .map__controls { position: absolute; top: var(--s3); right: var(--s3); flex-direction: column; margin-top: 0; }
+  .map__control { width: 36px; height: 36px; border-right: 0; border-bottom: 1px solid var(--line-strong); }
+  .map__control:last-child { border-bottom: 0; }
+}

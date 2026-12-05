@@ -1,0 +1,31 @@
+# Global passes: one payment, entry to events at venues that accept passes, for 3, 6 or 12 months,
+# or for life. Passes are NOT sold until enabled is true and every plan has a price. The owner edits this file.
+# Prices set by the owner on 2026-12-05.
+enabled: true
+currency: eur
+
+plans:
+  - id: pass-3m
+    name: 3-month pass
+    months: 3
+    price: 199
+    events_per_month: 4    # a holder can reserve this many events per calendar month
+  - id: pass-6m
+    name: 6-month pass
+    months: 6
+    price: 359
+    events_per_month: 4
+  - id: pass-12m
+    name: 12-month pass
+    months: 12
+    price: 649
+    events_per_month: 4
+  - id: pass-lifetime
+    name: Lifetime pass
+    lifetime: true         # never expires (no months)
+    price: 5000
+    events_per_month: 4
+
+# Defaults, used when a venue or event file does not set its own value.
+default_venue_fee_percent: 60   # paid to the venue per pass entry, as % of that event's pass ticket price
+default_pass_seat_percent: 5    # share of an event's capacity that pass holders can reserve

@@ -1,0 +1,17 @@
+# Limits enforced by the tools in tools/. Agents cannot override them; only the owner edits this file.
+
+email:
+  daily_send_cap: 500          # total emails per calendar day, all campaigns
+  campaign_send_cap: 1000      # emails per campaign
+  test_list_first: true        # a campaign must be sent to the test list before the full list
+  test_recipients: []          # owner's own addresses, e.g. ["me@example.com"]
+  postal_address: ""           # legal sender address, printed in every email footer (required to send)
+  minimum_age: 18              # contacts without confirmed age >= this are never mailed
+
+pricing:
+  max_discount_percent: 15     # promo codes above this are refused
+  default_commission_percent: 10   # used when a club file has no commission of its own
+  currency: eur
+
+safety:
+  allow_deletes: false         # HubSpot/Stripe deletes are refused unless true

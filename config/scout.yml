@@ -1,0 +1,14 @@
+# How tools/scout.py ranks leads. The owner tunes these; scores are 0-100.
+weights:                 # must add up to 100
+  audience_location: 30  # our buyers already live where the event is
+  genre_match: 25        # our buyers already buy this music
+  timing: 15             # enough time to sign, publish and run a campaign
+  economics: 20          # commission we could earn
+  access: 10             # realistic chance of an agreement
+
+min_tickets_for_audience_scores: 50   # below this, audience scores stay neutral
+minimum_days_ahead: 21                # closer than this scores zero on timing
+ideal_days_ahead: [45, 150]
+assumed_share_of_capacity: 0.03       # share of an event's capacity we expect to sell
+assumed_commission_percent: 10
+commission_pool_for_full_score: 20000 # expected commission (in currency units) that earns full economics score

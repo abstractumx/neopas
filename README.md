@@ -1,0 +1,59 @@
+# NEOPAS
+
+A ticket shop for clubs and festivals, in three parts. Each part has its own folder and its own README.
+
+| Part | Folder | What it is |
+|---|---|---|
+| **Website** | [website/](website/) | The shop on the web and the server behind everything: pages, payments, accounts, tickets, passes, the door scanner, and the API the iPhone app talks to. |
+| **iPhone app** | [iphone-app/](iphone-app/) | The native app. It has no server of its own: it shows and sells what the website's API gives it. |
+| **Agency** | `tools/` `knowledge/` `config/` `campaigns/` `reports/` `logs/` | The marketing agency run by agents: venues and events on file, HubSpot, e-mail campaigns, Stripe set-up, reports. Rules in [CLAUDE.md](CLAUDE.md). |
+
+How they connect: `knowledge/` holds the venues, events and prices → `tools/pay.py publish` sends them to
+the **website** → the **iPhone app** reads them from the website. Money goes through Stripe; contacts
+live in HubSpot.
+
+## Website
+
+```
+website/
+  app/         the pages and addresses of the site (the folder name is required by the framework;
+               it is not the iPhone app)
+  frontend/    what the visitor sees: components by subject (account, events, checkout, passes, map,
+               door, layout), styles, texts
+  backend/     the rules: services (checkout, tickets, passes, accounts…), connections to Stripe,
+               e-mail, HubSpot, Apple and Google sign-in, the database access
+  shared/      the shapes both sides agree on (contract.ts lists every API address)
+  database/    table definitions (migrations), SCHEMA.md, sample data
+  tests/       automated checks
+  docs/        the API in prose
+```
+
+## iPhone app
+
+```
+iphone-app/
+  Neopas.xcodeproj   open this in Xcode
+  Neopas/
+    App/             the entry point and the five tabs
+    Features/        one folder per tab: Events, Map, Passes, Tickets, Account
+    Core/            Networking (API client, data shapes), Session (who is signed in),
+                     Storage (tickets saved on the phone), Payments (Apple Pay)
+    DesignSystem/    shared buttons, notices, formats
+    Resources/       icon and colours
+  NeopasUITests/     automated walk-through of the app
+  Config/            settings and permissions of the build
+```
+
+## Agency
+
+```
+tools/        the only way agents touch HubSpot, Stripe and e-mail
+knowledge/    venues, events, prices, brand voice (the source of truth)
+config/       limits (owner only) and state
+campaigns/    briefs, copy and results, one folder per campaign
+reports/      weekly reports and buyer maps
+logs/         every action sent to an outside system
+```
+
+These stay at the top level on purpose: the protections on `.env` and `config/guardrails.yml`, and the
+list of commands agents may run, are tied to these paths.

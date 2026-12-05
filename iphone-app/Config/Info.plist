@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Address of the website the app talks to; set per configuration in the target's build settings (API_BASE_URL). -->
+	<key>APIBaseURL</key>
+	<string>$(API_BASE_URL)</string>
+	<!-- Lets a test build reach the site running on a Mac in the same Wi-Fi over plain http.
+	     Addresses on the internet still require https. -->
+	<!-- iCloud container for syncing purchases through CloudKit; empty keeps them on the phone only (CLOUDKIT_CONTAINER). -->
+	<key>CloudKitContainer</key>
+	<string>$(CLOUDKIT_CONTAINER)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

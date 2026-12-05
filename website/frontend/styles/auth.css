@@ -1,0 +1,86 @@
+/* Sign-in, sign-up, account and "My tickets". Tokens only. */
+
+/* the one session-dependent header item: reserve its width so nothing shifts on hydration */
+.account-link { min-width: 4.5em; text-align: right; }
+
+/* ---------- forms ---------- */
+.form > * + * { margin-top: var(--s5); }
+.field { display: block; }
+.field .input { width: 100%; }
+.field__hint { display: block; margin-top: var(--s2); font-size: var(--text-xs); color: var(--text-muted); }
+
+.oauth { display: grid; gap: var(--s3); }
+.or { display: flex; align-items: center; gap: var(--s4); color: var(--text-muted); font-size: var(--text-xs); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+.auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); font-size: var(--text-sm); }
+.auth-links a { color: var(--text-muted); }
+.auth-links a:hover { color: var(--text); }
+
+/* ---------- account ---------- */
+.account-section { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px solid var(--line); }
+.account-section > * + * { margin-top: var(--s4); }
+.account-email { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); overflow-wrap: anywhere; }
+.btn--danger { border-color: var(--danger); color: var(--danger); }
+.btn--danger:hover { border-color: var(--danger); opacity: 0.86; }
+.tag--valid { color: var(--success); }
+
+/* ---------- my tickets ---------- */
+.my-order { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px solid var(--line); }
+.my-order__head > * + * { margin-top: var(--s2); }
+.my-order__title { font-size: var(--text-lg); font-weight: 500; }
+.my-order__title a { text-decoration: none; }
+.my-order__title a:hover { color: var(--accent); }
+.ticket--used .ticket__qr { opacity: 0.3; }
+
+/* ---------- shown instead of buy controls until the visitor may buy ---------- */
+.gate { margin-top: var(--s5); padding: var(--s5); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.gate > * + * { margin-top: var(--s3); }
+.gate__title { font-size: var(--text-lg); font-weight: 500; }
+.gate__actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.gate__actions .btn { flex: 1 1 140px; }
+.type--static { cursor: default; }
+.type--static:hover .type__box { background: none; }
+
+/* ---------- Google / Apple buttons (brand-mandated colours, see tokens.css) ---------- */
+.oauth-btn { display: flex; align-items: center; justify-content: center; gap: var(--s3); min-height: var(--tap); padding: var(--s3) var(--s5); border-radius: var(--radius); font-weight: 500; text-decoration: none; transition: opacity var(--fast) var(--ease); }
+.oauth-btn:hover { opacity: 0.9; }
+.oauth-btn__logo { width: 20px; height: 20px; flex: none; }
+.oauth-btn--google { background: var(--google-surface); color: var(--google-text); }
+.oauth-btn--apple { background: var(--apple-surface); color: var(--apple-text); }
+.g-blue { fill: var(--google-blue); }
+.g-green { fill: var(--google-green); }
+.g-yellow { fill: var(--google-yellow); }
+.g-red { fill: var(--google-red); }
+.fineprint--left { text-align: left; }
+
+/* ---------- legal drafts ---------- */
+.legal { max-width: 68ch; }
+.legal h2 { margin-top: var(--s6); font-size: var(--text-lg); font-weight: 500; }
+.legal h2 + p { margin-top: var(--s2); color: var(--text-muted); }
+
+/* six-digit confirmation code: large, spaced digits */
+.input--code { font-family: var(--font-mono); font-size: var(--text-lg); letter-spacing: 0.4em; text-align: center; }
+
+/* ---------- taste profile: groups of chips (styled checkboxes and radios) ---------- */
+.taste__group { border: 0; margin-inline: 0; padding: 0; min-width: 0; }
+.taste__group legend { margin-bottom: var(--s3); padding: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.chip:hover span { border-color: var(--text-muted); }
+.chip input:checked + span { border-color: var(--accent); background: var(--surface-2); color: var(--text); }
+.chip input:focus-visible + span { outline: var(--focus); outline-offset: 2px; }
+.chip input:disabled + span { opacity: 0.4; cursor: not-allowed; }
+.taste__actions { display: flex; flex-wrap: wrap; gap: var(--s2); }

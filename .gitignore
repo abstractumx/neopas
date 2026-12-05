@@ -1,0 +1,20 @@
+# Secrets: never in git. Only the examples are kept.
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Customer data and machine-written records
+logs/*.jsonl
+reports/*.html
+_recovered/
+website/.pglite/
+
+# Built or downloaded
+__pycache__/
+*.pyc
+node_modules/
+website/.next/
+*.tsbuildinfo
+
+.DS_Store

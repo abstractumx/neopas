@@ -1,0 +1,28 @@
+/* Passes: the plans page, the mark on listings, the reserve box, the account section. Tokens only. */
+.tag--pass { color: var(--text); }
+
+.pass-teaser { margin-top: var(--s6); font-size: var(--text-sm); color: var(--text-muted); }
+.pass-teaser a { color: var(--text); white-space: nowrap; }
+
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s5); margin-top: var(--s6); }
+.plan { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.plan__name { font-size: var(--text-lg); font-weight: 500; }
+.plan__price { font-size: var(--text-xl); }
+.plan__price .muted { font-size: var(--text-sm); }
+.plan__terms { flex: 1; font-size: var(--text-sm); color: var(--text-muted); }
+.plan__terms li + li { margin-top: var(--s1); }
+
+.pass-cover { margin-top: var(--s3); }
+.pass-cover + p { margin-top: var(--s4); }
+.pass-rules { margin-top: var(--s3); padding-left: var(--s5); max-width: 68ch; color: var(--text-muted); list-style: decimal; }
+.pass-rules li + li { margin-top: var(--s3); }
+
+.pass-box { margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--line); }
+.pass-box > * + * { margin-top: var(--s3); }
+.pass-box__actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+.reservations { border-top: 1px solid var(--line); }
+.reservation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); padding-block: var(--s3); border-bottom: 1px solid var(--line); }
+
+/* live entry code of a pass reservation */
+.live-code { display: grid; gap: var(--s2); justify-items: start; }

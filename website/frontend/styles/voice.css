@@ -1,0 +1,30 @@
+/* "Speak to buy". */
+.voice__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
+.voice__hint { flex: 1 1 220px; color: var(--text-muted); font-size: var(--text-sm); }
+.voice__mic { min-width: 190px; }
+.voice__mic svg { width: 18px; height: 18px; flex: none; }
+.voice__mic[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.voice__mic[aria-pressed="true"] svg { display: none; }
+
+/* level indicator while listening: four bars, transform only */
+.level { display: none; align-items: center; gap: 3px; width: 18px; height: 18px; }
+.voice__mic[aria-pressed="true"] .level { display: flex; }
+.level i { flex: 1; height: 100%; background: currentColor; transform: scaleY(0.3); animation: level 1.4s var(--ease) infinite alternate; }
+.level i:nth-child(2) { animation-delay: -0.5s; }
+.level i:nth-child(3) { animation-delay: -0.9s; }
+.level i:nth-child(4) { animation-delay: -0.2s; }
+@keyframes level {
+  to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .level i:nth-child(odd) { transform: scaleY(0.9); }
+  .level i:nth-child(even) { transform: scaleY(0.5); }
+}
+
+.voice__form { display: flex; gap: var(--s2); margin-top: var(--s4); }
+.voice__log > * { margin-top: var(--s4); animation: appear var(--slow) var(--ease) both; }
+.voice__heard { color: var(--text-muted); font-size: var(--text-sm); }
+.voice__reply { max-width: 52ch; font-size: var(--text-lg); font-weight: 300; }
+.voice__confirm { max-width: 420px; margin-top: var(--s5); padding: var(--s5); border: 1px solid var(--line-strong); animation: appear var(--slow) var(--ease) both; }
+.voice__confirm > p { margin-top: var(--s2); }
+.voice__actions { display: grid; gap: var(--s2); margin-top: var(--s5); }

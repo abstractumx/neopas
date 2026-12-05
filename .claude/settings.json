@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 tools/hs.py:*)",
+      "Bash(python3 tools/pay.py:*)",
+      "Bash(python3 tools/mail.py:*)",
+      "Bash(python3 tools/sync_payments.py:*)",
+      "Bash(python3 tools/geo_heatmap.py:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./config/guardrails.yml)"
+    ]
+  }
+}

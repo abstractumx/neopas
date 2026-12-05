@@ -1,0 +1,71 @@
+/* Design tokens: every colour, size, space and timing used by the other stylesheets. */
+:root {
+  /* surfaces: pure black, with two barely lifted steps for inputs and selected rows */
+  --bg: #000;
+  --surface: #0a0a0a;
+  --surface-2: #111;
+  --line: #1f1f1f;
+  --line-strong: #2a2a2a;
+
+  /* text (AA or better on every surface above) */
+  --text: #f2f0ec;
+  --text-muted: #9a958c;
+
+  /* the one accent: primary button, selected state, "tonight" */
+  --accent: #d9b382;
+  --on-accent: #000;
+
+  /* functional, muted */
+  --danger: #cf7f76;
+  --success: #8fb39a;
+
+  /* door scanner verdicts stay loud on purpose */
+  --scan-valid: #0b7a2b;
+  --scan-invalid: #b00020;
+  --on-scan: #fff;
+
+  /* sign-in buttons: colours mandated by Google's and Apple's brand guidelines, used nowhere else */
+  --google-surface: #f2f2f2;
+  --google-text: #1f1f1f;
+  --google-blue: #4285f4;
+  --google-green: #34a853;
+  --google-yellow: #fbbc05;
+  --google-red: #ea4335;
+  --apple-surface: #fff;
+  --apple-text: #000;
+
+  /* QR codes need a white quiet zone */
+  --paper: #fff;
+
+  /* type: system grotesque, no font request */
+  --font: "Helvetica Neue", Helvetica, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: clamp(1.5rem, 4vw, 2rem);
+  --text-2xl: clamp(2rem, 7vw, 3.5rem);
+  --tracking-label: 0.14em;
+
+  /* space */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 72px;
+  --page: 960px;
+  --page-narrow: 560px;
+  --tap: 48px;
+  --radius: 2px;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 200ms;
+  --slow: 400ms;
+
+  --focus: 2px solid var(--accent);
+}

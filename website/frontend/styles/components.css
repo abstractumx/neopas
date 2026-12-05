@@ -1,0 +1,154 @@
+/* Home / browse: tonight list, filters, venue groups and event rows. */
+
+/* ---------- tonight ---------- */
+.tonight { margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.tonight__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 var(--s5); margin-top: var(--s2); }
+.tonight__item { display: flex; align-items: center; gap: var(--s3); padding-block: var(--s3); text-decoration: none; }
+.tonight__text { min-width: 0; }
+.tonight__item .tonight__text b { display: block; font-weight: 400; transition: color var(--fast) var(--ease); }
+.tonight__where { display: block; font-size: var(--text-sm); color: var(--text-muted); }
+.tonight__item:hover .tonight__text b { color: var(--accent); }
+
+/* ---------- filters ---------- */
+.filters { margin-top: var(--s6); padding-block: var(--s2); border-block: 1px solid var(--line); }
+.filters__row { display: flex; align-items: baseline; gap: var(--s5); overflow-x: auto; scrollbar-width: none; }
+.filters__row::-webkit-scrollbar { display: none; }
+.filters__name { flex: none; width: 64px; }
+.filter {
+  flex: none;
+  padding-block: var(--s3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--fast) var(--ease);
+}
+.filter:hover { color: var(--text); }
+.filter[aria-current="true"] { color: var(--accent); }
+
+/* ---------- venue groups and event rows ---------- */
+.venue { margin-top: var(--s7); }
+.venue__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); padding-bottom: var(--s3); }
+.venue__name { font-size: var(--text-lg); font-weight: 400; }
+.venue__place { font-size: var(--text-sm); color: var(--text-muted); }
+
+.rows { border-top: 1px solid var(--line); }
+.row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--s1) var(--s4);
+  padding-block: var(--s4);
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.row__date { color: var(--text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.row__date b { display: block; color: var(--text); font-size: var(--text-lg); font-weight: 300; }
+.row__title {
+  font-size: var(--text-lg);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition: text-decoration-color var(--fast) var(--ease);
+}
+.row:hover .row__title, .row:focus-visible .row__title { text-decoration-color: var(--text-muted); }
+.row__meta { margin-top: var(--s1); font-size: var(--text-sm); color: var(--text-muted); }
+.row__lineup { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.row__side { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); margin-top: var(--s2); }
+.row__price { font-variant-numeric: tabular-nums; }
+.row--soldout .row__title, .row--soldout .row__date b { color: var(--text-muted); }
+.row--soldout .row__price { color: var(--text-muted); text-decoration: line-through; }
+@media (min-width: 720px) {
+  .row { grid-template-columns: 96px minmax(0, 1fr) auto; }
+  .row__side { grid-column: 3; grid-row: 1; flex-direction: column; align-items: flex-end; margin-top: 0; }
+}
+
+/* A row with a mini poster in place of the date column; the hairline moves to the list item so
+   the headliner's player (outside the link) sits inside the same row. */
+.row-item { border-bottom: 1px solid var(--line); }
+.row-item > .row { border-bottom: 0; }
+.row--poster { grid-template-columns: 60px minmax(0, 1fr); align-items: start; }
+.row--poster .poster { grid-row: span 2; }
+.row--soldout .poster { opacity: 0.55; }
+.row-item > .listen--compact { padding: 0 0 var(--s4) calc(60px + var(--s4)); margin-top: calc(-1 * var(--s2)); }
+@media (min-width: 720px) {
+  .row--poster { grid-template-columns: 78px minmax(0, 1fr) auto; align-items: center; }
+  .row--poster .poster { grid-row: 1; }
+  .row-item > .listen--compact { padding-left: calc(78px + var(--s4)); }
+}
+
+/* ---------- mini poster: the date over the venue's photo, or a quiet gradient ---------- */
+.poster {
+  --poster-hue: 30;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 3px;
+  color: var(--text);
+  background:
+    radial-gradient(120% 80% at 15% 0%, hsl(var(--poster-hue) 32% 24% / 0.9), transparent 62%),
+    linear-gradient(165deg, hsl(var(--poster-hue) 18% 11%), var(--surface) 78%);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.poster__img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.poster:not(.poster--plain)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.35) 55%, rgb(0 0 0 / 0.1));
+}
+.poster__date { padding: 6px 7px 7px; line-height: 1.1; }
+.poster__day { display: block; font-size: var(--text-lg); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.poster__month, .poster__weekday { display: block; font-size: 0.625rem; text-transform: uppercase; letter-spacing: var(--tracking-label); }
+.poster__month { color: var(--accent); }
+.poster__weekday { color: var(--text-muted); }
+.poster__caption { display: block; margin-top: var(--s2); font-size: var(--text-xs); color: var(--text-muted); overflow-wrap: anywhere; }
+.poster--small { flex: none; width: 42px; border-radius: 2px; }
+.poster--small .poster__date { padding: 3px 4px 4px; }
+.poster--small .poster__day { font-size: var(--text-sm); font-weight: 400; }
+.poster--small .poster__month { font-size: 0.5625rem; letter-spacing: 0.08em; }
+.poster--small .poster__weekday { display: none; }
+.poster--large { width: 100%; max-width: 220px; }
+.poster--large .poster__date { padding: var(--s4); }
+.poster--large .poster__day { font-size: var(--text-2xl); }
+.poster--large .poster__month, .poster--large .poster__weekday { font-size: var(--text-xs); }
+
+/* ---------- headliner's track: a button until the visitor presses play ---------- */
+.listen__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.listen__button:hover, .listen__button:focus-visible { border-color: var(--accent); color: var(--accent); }
+.listen__icon { font-size: 0.7em; color: var(--accent); }
+.listen--compact .listen__button { padding: 2px var(--s3); font-size: var(--text-xs); color: var(--text-muted); }
+.listen__note { margin-top: var(--s2); font-size: var(--text-xs); color: var(--text-muted); }
+.listen__frame { display: block; width: 100%; border: 0; }
+.listen--compact .listen__frame { max-width: 520px; }
+
+.pager { margin-top: var(--s6); }
+
+/* ---------- discover (information-only listings) ---------- */
+.discover-note { font-size: var(--text-sm); }
+
+/* ---------- early birds and taste marks on rows ---------- */
+.tag--early { color: var(--accent); }
+.tag--taste { color: var(--text); }
+.early-intro { margin-top: var(--s4); max-width: 60ch; }

@@ -1,0 +1,22 @@
+/* Door scanner: one hand, bad light, a queue. The verdict is the only loud thing on the site. */
+.scan { display: grid; gap: var(--s5); }
+.scan__video { aspect-ratio: 1; width: 100%; max-height: 60vh; overflow: hidden; background: var(--surface); border: 1px solid var(--line-strong); }
+.scan__video video { width: 100%; height: 100%; object-fit: cover; }
+.result {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--s2);
+  min-height: 180px;
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  text-align: center;
+  color: var(--text-muted);
+}
+.result b { font-size: clamp(2.2rem, 12vw, 3.5rem); font-weight: 600; line-height: 1; letter-spacing: 0.02em; }
+.result span { overflow-wrap: anywhere; }
+.result--valid { border-color: var(--scan-valid); background: var(--scan-valid); color: var(--on-scan); }
+.result--bad { border-color: var(--scan-invalid); background: var(--scan-invalid); color: var(--on-scan); }
+.result--valid b::before { content: "✓ "; }
+.result--bad b::before { content: "✕ "; }
+.scan__select { width: 100%; }
