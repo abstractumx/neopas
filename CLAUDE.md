@@ -10,26 +10,28 @@ This folder is a marketing agency and ticket shop run by agents. We resell ticke
 | Brand voice, audience | `knowledge/brand-voice.md`, `knowledge/audience.md` | `/setup-brand` |
 | Contacts, consent, segments, deals | HubSpot (Free plan) | `tools/hs.py` |
 | Venue payout accounts, promo codes, payments | Stripe (guided setup: `/stripe-setup`) | `tools/pay.py` |
-| Marketing email | Resend, audience from HubSpot | `tools/mail.py` |
 | Stripe sales into HubSpot | | `tools/sync_payments.py` |
 | Where buyers are | `reports/geo-*.html` | `tools/geo_heatmap.py` |
 | Candidate events not yet signed (never published) | `knowledge/leads/`, ranking weights in `config/scout.yml` | `tools/scout.py` |
 | Campaign briefs, copy, results | `campaigns/<id>/` | |
+| Social posts | `campaigns/<id>/social/` | written by agents, posted by hand by the owner |
 | Flyers and posters (print and social) | `campaigns/<id>/flyers/` | `tools/flyer.py` |
-| Loyalty offers for past buyers | `campaigns/<id>/offers.md` | personal coupons: not yet (site support pending) |
+| Loyalty offers for past buyers (shown in their account on the site and in the app, never by e-mail) | `campaigns/<id>/offers.md` | personal coupons and account offers: not yet (site support pending) |
 | Every write to an outside system | `logs/actions.jsonl` | written by the tools |
 | Limits | `config/guardrails.yml` | owner only |
 
 Run tools from the folder root: `python3 tools/<tool>.py --help`. `/doctor` shows what is connected and what is missing.
 
+Campaigns reach people through social posts (posted by hand), flyers and posters, the event pages on the site and, once built, in-app notifications. There is no e-mail: customers sign in with Apple or Google, and their ticket confirmation is a QR code in the iPhone app and on the website (owner's decision, 2026-12-05).
+
 ## Rules for every agent
 
-1. Touch HubSpot, Stripe and email only through `tools/`. No direct API calls, no `curl`.
+1. Touch HubSpot and Stripe only through `tools/`. No direct API calls, no `curl`.
 2. When a tool refuses, report the refusal and stop that step. Do not edit `config/guardrails.yml`, do not read or print `.env`, do not retry with altered input to get past a check.
 3. Facts in customer-facing text come from `knowledge/`. Do not invent line-ups, prices, capacities, dates or scarcity.
-4. A venue is sold and promoted only if its file says `reseller_agreement: yes`. Without one, a real event may appear only as a Discover listing on the site: its name, dates, city and a link to the organiser's official site, marked "Tickets on the official site". No buy button, no logo, photo or copied text, no wording that suggests we are a partner or seller, and no mention in our emails or social posts. If an organiser asks to be removed, set `discover: no` on the lead the same day.
-5. Email goes only to people who opted in and confirmed legal age. Only the buyer sets opt-in (checkout or sign-up form). An opt-out is permanent unless the person opts in again themselves.
-6. No more than two marketing emails per contact per week across all campaigns.
+4. A venue is sold and promoted only if its file says `reseller_agreement: yes`. Without one, a real event may appear only as a Discover listing on the site: its name, dates, city and a link to the organiser's official site, marked "Tickets on the official site". No buy button, no logo, photo or copied text, no wording that suggests we are a partner or seller, and no mention in our social posts, flyers or other campaign material. If an organiser asks to be removed, set `discover: no` on the lead the same day.
+5. Personal marketing (an offer shown in someone's account on the site or in the app, and in-app notifications once they exist) goes only to people who opted in to marketing and confirmed legal age, and at most two such messages per person per week across all campaigns. Only the buyer sets opt-in, on the site or in the app. An opt-out is permanent unless the person opts in again themselves.
+6. We send no e-mail to customers: no marketing, campaign or transactional e-mail. Do not write e-mail copy, and do not add an e-mail provider, key or tool; only the owner can change this. A customer's e-mail address in HubSpot only identifies the contact.
 7. Never delete in HubSpot or Stripe. Refunds are prepared by an agent and confirmed by the owner in chat.
 8. Every campaign link carries `?campaign=<campaign id>` so sales can be attributed.
 9. Nightlife is for adults: state the minimum age, nothing that appeals to minors, nothing that encourages excess drinking or drugs.
@@ -47,11 +49,10 @@ The whole folder is one local git repository, branch `main`, with no remote: com
 
 ## What HubSpot Free does not do (so we do it differently)
 
-- It cannot send marketing email by API: we send with Resend.
-- No workflows: `/run-due`, run daily, sends what the campaign briefs schedule.
+- No workflows: `/run-due`, run daily, syncs payments and lists the social posts and other campaign steps the briefs schedule for today.
 - No social publishing API: posts are written to `campaigns/<id>/social/` and posted by hand.
 - 1,000 contacts and 10 custom properties: the site database keeps every buyer; check `hs.py doctor` before imports.
-- Opens and clicks are not tracked yet; reports use sends and sales.
+- Reports use sales, attributed by the `?campaign=<id>` on every link; the reach of social posts and flyers is not measured by our tools.
 
 ## Commands
 
@@ -59,8 +60,8 @@ The whole folder is one local git repository, branch `main`, with no remote: com
 
 ## Skills
 
-`event-scouting` (finding and recording leads), `festival-fit` (which events to pursue or push, from sales data), `audience-engagement` (writing messages that sell without misleading), `retention-offers` (bringing past buyers back: segments, perks before discounts, personal coupons within our commission), `event-flyers` (flyers and posters: required facts, formats, the render loop), `canvas-design` (Anthropic's public skill for original visual design, with free fonts). In `.claude/skills/`.
+`event-scouting` (finding and recording leads), `festival-fit` (which events to pursue or push, from sales data), `audience-engagement` (writing social posts, event pages and offers that sell without misleading), `retention-offers` (bringing past buyers back: segments, perks before discounts, personal coupons within our commission, shown in their account), `event-flyers` (flyers and posters: required facts, formats, the render loop), `canvas-design` (Anthropic's public skill for original visual design, with free fonts). In `.claude/skills/`.
 
 ## Staff
 
-event-scout, partnerships, catalogue-curator, marketing-director, crm-manager, copywriter, email-marketer, loyalty-manager, flyer-designer, sales-ops, web-dev, analyst, compliance-guard (definitions in `.claude/agents/`).
+event-scout, partnerships, catalogue-curator, marketing-director, crm-manager, copywriter, loyalty-manager, flyer-designer, sales-ops, web-dev, analyst, compliance-guard (definitions in `.claude/agents/`).

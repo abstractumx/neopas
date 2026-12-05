@@ -6,7 +6,7 @@ A ticket shop for clubs and festivals, in three parts. Each part has its own fol
 |---|---|---|
 | **Website** | [website/](website/) | The shop on the web and the server behind everything: pages, payments, accounts, tickets, passes, the door scanner, and the API the iPhone app talks to. |
 | **iPhone app** | [iphone-app/](iphone-app/) | The native app. It has no server of its own: it shows and sells what the website's API gives it. |
-| **Agency** | `tools/` `knowledge/` `config/` `campaigns/` `reports/` `logs/` | The marketing agency run by agents: venues and events on file, HubSpot, e-mail campaigns, Stripe set-up, reports. Rules in [CLAUDE.md](CLAUDE.md). |
+| **Agency** | `tools/` `knowledge/` `config/` `campaigns/` `reports/` `logs/` | The marketing agency run by agents: venues and events on file, HubSpot, campaigns (social posts, flyers, event pages; no e-mail), Stripe set-up, reports. Rules in [CLAUDE.md](CLAUDE.md). |
 
 How they connect: `knowledge/` holds the venues, events and prices → `tools/pay.py publish` sends them to
 the **website** → the **iPhone app** reads them from the website. Money goes through Stripe; contacts
@@ -21,7 +21,7 @@ website/
   frontend/    what the visitor sees: components by subject (account, events, checkout, passes, map,
                door, layout), styles, texts
   backend/     the rules: services (checkout, tickets, passes, accounts…), connections to Stripe,
-               e-mail, HubSpot, Apple and Google sign-in, the database access
+               HubSpot, Apple and Google sign-in, the database access
   shared/      the shapes both sides agree on (contract.ts lists every API address)
   database/    table definitions (migrations), SCHEMA.md, sample data
   tests/       automated checks
@@ -47,10 +47,10 @@ iphone-app/
 ## Agency
 
 ```
-tools/        the only way agents touch HubSpot, Stripe and e-mail
+tools/        the only way agents touch HubSpot and Stripe; also flyers, maps and lead scores
 knowledge/    venues, events, prices, brand voice (the source of truth)
 config/       limits (owner only) and state
-campaigns/    briefs, copy and results, one folder per campaign
+campaigns/    briefs, social posts, flyers, offers and results, one folder per campaign
 reports/      weekly reports and buyer maps
 logs/         every action sent to an outside system
 ```
