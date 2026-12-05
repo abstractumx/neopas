@@ -7,6 +7,7 @@ A ticket shop for clubs and festivals, in three parts. Each part has its own fol
 | **Website** | [website/](website/) | The shop on the web and the server behind everything: pages, payments, accounts, tickets, passes, the door scanner, and the API the iPhone app talks to. |
 | **iPhone app** | [iphone-app/](iphone-app/) | The native app. It has no server of its own: it shows and sells what the website's API gives it. |
 | **Agency** | `tools/` `knowledge/` `config/` `campaigns/` `reports/` `logs/` `Business Contact/` `investors/` | The marketing agency run by agents: venues and events on file, HubSpot, campaigns (social posts, flyers, event pages; no e-mail), Stripe set-up, reports. Rules in [CLAUDE.md](CLAUDE.md). |
+| **Development** | [development/](development/) | The development board and the map of the system: what is being built, what is next, what waits on the owner, the releases, and how the parts fit. Shown on the owner-only page `/development` of the website, never in the app. |
 
 How they connect: `knowledge/` holds the venues, events and prices → `tools/pay.py publish` sends them to
 the **website** → the **iPhone app** reads them from the website. Money goes through Stripe; contacts
@@ -59,6 +60,20 @@ investors/    the presentation for investors, in Italian: NEOPAS-presentazione-i
               pages), its source (presentazione.html, presentazione.css, img/) and build.sh, which
               prints it with Chrome
 ```
+
+## Development
+
+```
+development/
+  board.yml     the board: status, next up, roadmap, what waits on the owner, milestones, releases,
+                known issues, decisions
+  system.yml    the parts of the system, what each talks to, the main flows, the two teams of agents
+```
+
+`python3 tools/devboard.py check` looks for mistakes in the two files, `show` prints the board in the
+terminal, and `publish` sends it (with the sprints from git) to the website, where the owner reads it at
+`/development` behind a passphrase. The development team (project-manager, web-dev, ios-dev,
+code-reviewer, security-reviewer, qa-tester, release-manager) follows `.claude/skills/development-flow/`.
 
 These stay at the top level on purpose: the protections on `.env` and `config/guardrails.yml`, and the
 list of commands agents may run, are tied to these paths.

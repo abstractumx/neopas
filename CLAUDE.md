@@ -13,6 +13,7 @@ Discovery-only launch: no venue has signed a reseller agreement yet, so nothing 
 - Putting the site online at neopas.com (Vercel + Neon) is in progress: steps in `website/README.md`, "Deploying to Vercel + Neon".
 - The iPhone app is version 1.0.0 (build 1), prepared for the first TestFlight beta. Its Release build talks to https://neopas.com; sign-in is with Apple only, and the account can be deleted inside the app.
 - There are no campaigns yet (`campaigns/` is empty): with no signed venue there is nothing we may promote (rule 4).
+- Development runs on a board: `development/board.yml` says what is being built, what is next and what waits on the owner; the owner reads it at `/development` on the site (owner only, never in the app). On this Mac it is at http://localhost:3100/development; on the live site it opens once `OWNER_PASSPHRASE` is set there.
 - The presentation for investors is in `investors/` (Italian, 10 A4 pages). It leaves out the amount to raise and the owner's name and contact details: the owner adds them.
 
 ## How the pieces fit
@@ -35,6 +36,7 @@ Discovery-only launch: no venue has signed a reseller agreement yet, so nothing 
 | Flyers and posters (print and social) | `campaigns/<id>/flyers/` | `tools/flyer.py` |
 | Loyalty offers for past buyers (shown in their account on the site and in the app, never by e-mail) | `campaigns/<id>/offers.md` | personal coupons and account offers: not yet. The site cannot show offers in the account, and neither the site nor the app has asked for marketing opt-in since e-mail ended, so offers stay proposals |
 | Presentation for investors (Italian, 10 A4 pages; figures as of the date on its last page) | `investors/NEOPAS-presentazione-investitori.pdf`; source in `investors/presentazione.html` and `.css`, screenshots in `investors/img/` (sample data only) | `investors/build.sh` prints it with Chrome. It names no unsigned festival (rule 4) and states no amount to raise: the owner adds that |
+| Development board (roadmap, what waits on the owner, releases, known issues, decisions) and the map of the system | `development/board.yml`, `development/system.yml`; shown at `/development` on the site, behind the owner's passphrase (`OWNER_PASSPHRASE` in the site's settings), never in the iPhone app or under `/api/v1` | written by project-manager, or by a session at the end of its own sprint; `tools/devboard.py` (`check`, `show`, `publish`), `/devboard` |
 | Every write to an outside system | `logs/actions.jsonl` | written by the tools |
 | Limits | `config/guardrails.yml` (its `email:` block is a leftover; only `minimum_age` in it is still read) | owner only |
 
@@ -64,7 +66,7 @@ The whole folder is one git repository, branch `master` (renamed from `main` on 
 4. **Stage only this sprint's files**: `git add <paths>`, never `git add -A` or `git add .`. Another session may be editing other files.
 5. **Never commit secrets or customer data.** `.gitignore` keeps out `.env*` (except `.env.example`), `.claude/settings.local.json`, `website/.pglite/`, `website/.vercel/`, `logs/*.jsonl`, `reports/*.html` and `_recovered/`. If `git status` shows a key, a database or a customer list anyway, stop and tell the owner; do not commit it.
 6. Do not rewrite history (`reset --hard`, `rebase`, `push --force`, amending a commit already made) unless the owner asks.
-7. **Keep this handbook current**: when a sprint changes something this file describes (a tool, command, skill, agent, folder, rule, or a line of "Where we are"), update `CLAUDE.md` in the same sprint, with the new date on "Where we are".
+7. **Keep this handbook current**: when a sprint changes something this file describes (a tool, command, skill, agent, folder, rule, or a line of "Where we are"), update `CLAUDE.md` in the same sprint, with the new date on "Where we are". A sprint that builds, finishes or blocks something on the development board also updates `development/board.yml` (then `python3 tools/devboard.py check`).
 
 ## What HubSpot Free does not do (so we do it differently)
 
@@ -75,14 +77,18 @@ The whole folder is one git repository, branch `master` (renamed from `main` on 
 
 ## Commands
 
-`/scout-events [focus]` · `/pitch-leads [lead]` · `/refresh-events` · `/enrich-catalogue` · `/doctor` · `/stripe-setup` · `/setup-brand` · `/onboard-club <venue>` · `/launch-event <event-slug>` · `/campaign <what>` · `/run-due` · `/weekly-report` · `/geo-heatmap [club|event|hubspot]`
+`/scout-events [focus]` · `/pitch-leads [lead]` · `/refresh-events` · `/enrich-catalogue` · `/doctor` · `/stripe-setup` · `/setup-brand` · `/onboard-club <venue>` · `/launch-event <event-slug>` · `/campaign <what>` · `/run-due` · `/weekly-report` · `/geo-heatmap [club|event|hubspot]` · `/devboard [what changed]` · `/release <app|site>`
 
-Daily: `/run-due`. Weekly: `/refresh-events`, `/enrich-catalogue`, `/weekly-report`.
+Daily: `/run-due`. Weekly: `/refresh-events`, `/enrich-catalogue`, `/weekly-report`. After a sprint that changes the site, the app or the tools: `/devboard`.
 
 ## Skills
 
-`event-scouting` (finding and recording leads), `festival-fit` (which events to pursue or push, from sales data), `audience-engagement` (writing social posts, event pages and offers that sell without misleading), `retention-offers` (bringing past buyers back: segments, perks before discounts, personal coupons within our commission, shown in their account), `event-flyers` (flyers and posters: required facts, formats, the render loop), `canvas-design` (Anthropic's public skill for original visual design, with free fonts). In `.claude/skills/`.
+`event-scouting` (finding and recording leads), `festival-fit` (which events to pursue or push, from sales data), `audience-engagement` (writing social posts, event pages and offers that sell without misleading), `retention-offers` (bringing past buyers back: segments, perks before discounts, personal coupons within our commission, shown in their account), `event-flyers` (flyers and posters: required facts, formats, the render loop), `canvas-design` (Anthropic's public skill for original visual design, with free fonts), `development-flow` (how development runs: board, sprint, review, checks, release, and the report every development agent ends with). In `.claude/skills/`.
 
 ## Staff
 
-event-scout, partnerships, catalogue-curator, marketing-director, crm-manager, copywriter, loyalty-manager, flyer-designer, sales-ops, web-dev, analyst, compliance-guard (definitions in `.claude/agents/`).
+Agency: event-scout, partnerships, catalogue-curator, marketing-director, crm-manager, copywriter, loyalty-manager, flyer-designer, sales-ops, analyst, compliance-guard.
+
+Development team: project-manager (keeps the board), web-dev (site), ios-dev (app), code-reviewer, security-reviewer, qa-tester, release-manager. They follow the `development-flow` skill; nobody reviews their own work, and only the owner uploads, deploys, pushes or switches Stripe to live.
+
+Definitions in `.claude/agents/`.
