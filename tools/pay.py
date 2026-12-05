@@ -7,6 +7,7 @@ creates promo codes within the cap, and reads payments.
 
 Examples:
   python3 tools/pay.py setup                          # guided Stripe setup: what is done, what to do next
+  python3 tools/pay.py setup --copy-key               # give the site the keys from .env (values never shown)
   python3 tools/pay.py doctor
   python3 tools/pay.py club-onboard club-slug        # prints the Stripe onboarding link to send the club
   python3 tools/pay.py club-status club-slug
@@ -236,12 +237,31 @@ def _webhook_state():
         return "missing" if "not_configured" in err.body else "set"
 
 
-def _setup_steps(key_mode):
+def _key_kind(key):
+    """What a Stripe key is, from its public prefix only: (kind, mode). The value itself is never shown.
+    kind: none, secret (sk_), restricted (rk_), publishable (pk_) or unknown; mode: test, live or None."""
+    if not key:
+        return "none", None
+    prefix, _, rest = key.partition("_")
+    mode = rest.split("_", 1)[0]
+    kinds = {"sk": "secret", "rk": "restricted", "pk": "publishable"}
+    if prefix not in kinds or mode not in ("test", "live"):
+        return "unknown", None
+    return kinds[prefix], mode
+
+
+def _setup_steps(key_mode, allow_live=False):
     """Runs every check in order. A step whose prerequisite is not green waits."""
     load_env()
     key = os.environ.get("STRIPE_KEY", "")
+    root_pk = os.environ.get("STRIPE_PUBLISHABLE_KEY", "").strip()
     site_env = _site_env_set()
     steps, account = [], None
+    kind, kmode = _key_kind(key)
+    put_secret = ("In the Stripe dashboard switch on Test mode (toggle at the top), open Developers → API keys, press Reveal on "
+                  "the Secret key (sk_test_…) and paste it into .env at the project root as STRIPE_KEY=sk_test_…  "
+                  "The publishable key (pk_test_…) goes on its own line: STRIPE_PUBLISHABLE_KEY=pk_test_…  "
+                  "Paste them yourself: agents never read .env, and never paste the secret key in the chat.")
 
     def step(id_, title, status, detail, do, links):
         steps.append({"id": id_, "title": title, "status": status, "detail": detail, "do": do, "links": links})
@@ -253,6 +273,20 @@ def _setup_steps(key_mode):
                       "Stripe → Developers → API keys, in TEST mode: copy the Secret key (sk_test_…) and paste it into the .env file "
                       "at the project root as STRIPE_KEY=sk_test_…  Paste it yourself: agents never read .env, and never paste it in the chat.",
                       ["https://dashboard.stripe.com/test/apikeys"])
+    elif kind == "publishable":
+        ok_key = step("key", "Stripe key for the agency tools", "todo",
+                      f"STRIPE_KEY holds the publishable key (pk_{kmode}_…). That one is public: it only opens Stripe's payment "
+                      "screen in the app and cannot charge or pay venues. STRIPE_KEY needs the Secret key.",
+                      put_secret, ["https://dashboard.stripe.com/test/apikeys"])
+    elif kind == "unknown":
+        ok_key = step("key", "Stripe key for the agency tools", "todo",
+                      "STRIPE_KEY does not look like a Stripe key (it should start with sk_test_).",
+                      put_secret, ["https://dashboard.stripe.com/test/apikeys"])
+    elif kmode == "live" and not allow_live:
+        ok_key = step("key", "Stripe key for the agency tools", "todo",
+                      f"STRIPE_KEY is a LIVE {kind} key. Setup runs in test mode first, so nothing real is charged; "
+                      "the live key comes back at step 8, when the owner decides to sell for real.",
+                      put_secret, ["https://dashboard.stripe.com/test/apikeys"])
     else:
         try:
             account = call("GET", "/account")
@@ -261,8 +295,10 @@ def _setup_steps(key_mode):
                           f"{mode} key for {account.get('settings', {}).get('dashboard', {}).get('display_name') or account.get('id')} ({account.get('country')}).",
                           "", [])
         except ApiError as err:
-            ok_key = step("key", "Stripe key for the agency tools", "todo", f"Stripe refused the key ({err.status}).",
-                          "Copy the Secret key again from the API keys page (test mode) into .env as STRIPE_KEY.",
+            why = ("Stripe does not recognise it: copied in part, or deleted (401)." if err.status == 401 else
+                   "This restricted key may not read the account: use the Secret key (403)." if kind == "restricted" else
+                   f"Stripe refused the key ({err.status}).")
+            ok_key = step("key", "Stripe key for the agency tools", "todo", why, put_secret,
                           ["https://dashboard.stripe.com/test/apikeys"])
 
     # 2. Connect: venues are connected accounts; NEOPAS takes the payment, pays the venue and keeps the commission.
@@ -281,9 +317,11 @@ def _setup_steps(key_mode):
                               f"Connect is not enabled yet ({err.status}).", connect_do, connect_links)
 
     # 3. The website's keys.
-    site_do = ("Run: python3 tools/pay.py setup --copy-key --publishable-key pk_test_…  (the agency key is copied into "
-               "website/.env.local without being shown; the publishable key is public, it is on the same API keys page). "
-               "The site picks them up; restart it if it does not.")
+    site_do = ("Run: python3 tools/pay.py setup --copy-key  (copies STRIPE_KEY and STRIPE_PUBLISHABLE_KEY from .env into "
+               "website/.env.local without showing them), then restart the site."
+               if root_pk else
+               "Put the publishable key (pk_test_…, same API keys page) in .env as STRIPE_PUBLISHABLE_KEY=pk_test_…, or pass it: "
+               "python3 tools/pay.py setup --copy-key --publishable-key pk_test_…  Then restart the site.")
     pay = _site_payments()
     has_pk = "STRIPE_PUBLISHABLE_KEY" in site_env
     if pay is None:
@@ -371,26 +409,36 @@ def cmd_setup(args):
     """The guided path to connect Stripe: checks each step and says what to do next, with the Stripe link."""
     load_env()
     key = os.environ.get("STRIPE_KEY", "")
-    mode = "live" if key.split("_")[1:2] == ["live"] else ("test" if key else "none")
+    kind, kmode = _key_kind(key)
+    mode = kmode or ("none" if not key else "test")
     if args.copy_key or args.publishable_key:
+        # The publishable key: given on the command line, or from .env when copying.
+        pk = (args.publishable_key or (os.environ.get("STRIPE_PUBLISHABLE_KEY", "") if args.copy_key else "")).strip()
         if args.copy_key:
             key or die("--copy-key: STRIPE_KEY is not in .env yet (step 1).")
+            if kind not in ("secret", "restricted"):
+                die("--copy-key refused: STRIPE_KEY holds " + ("the publishable key (pk_…)" if kind == "publishable" else "something that is not a Stripe secret key")
+                    + ". Put the Secret key (sk_test_…) there first: see step 1.")
             if mode == "live" and not args.live:
                 die("--copy-key refused: STRIPE_KEY is a live key. Finish every test step first; add --live only when the owner says so.")
-            set_site_env("STRIPE_SECRET_KEY", key)
-        if args.publishable_key:
-            pk = args.publishable_key.strip()
+        if pk:
             expected = "pk_live_" if mode == "live" else "pk_test_"
             if not pk.startswith(expected):
-                die(f"--publishable-key must start with {expected} to match the {mode if mode != 'none' else 'test'} secret key.")
+                die(f"The publishable key must start with {expected} to match the {mode if mode != 'none' else 'test'} secret key"
+                    + (" (it looks like a secret key: never give that one to the site's public side)." if pk[:3] in ("sk_", "rk_") else "."))
+        if args.copy_key:
+            set_site_env("STRIPE_SECRET_KEY", key)
+        if pk:
             set_site_env("STRIPE_PUBLISHABLE_KEY", pk)
-        log_action("site", "env.set", {"names": [n for n, on in (("STRIPE_SECRET_KEY", args.copy_key), ("STRIPE_PUBLISHABLE_KEY", bool(args.publishable_key))) if on]})
+        log_action("site", "env.set", {"names": [n for n, on in (("STRIPE_SECRET_KEY", args.copy_key), ("STRIPE_PUBLISHABLE_KEY", bool(pk))) if on]})
         print("Saved to website/.env.local (values not shown). The site reloads it; restart it if payments still say not configured.\n")
-    steps = _setup_steps(mode)
+    steps = _setup_steps(mode, allow_live=args.live)
     if args.json:
         return out({"mode": mode, "steps": steps, "next": next((s["id"] for s in steps if s["status"] != "ok"), None)})
     marks = {"ok": "✓", "todo": "✗", "waiting": "·"}
-    print(f"Stripe setup — {'no key yet' if mode == 'none' else mode + ' mode'}\n")
+    label = {"none": "no key yet", "publishable": "STRIPE_KEY holds the publishable key, not the secret one",
+             "unknown": "STRIPE_KEY is not a Stripe key"}.get(kind, f"{mode} mode")
+    print(f"Stripe setup — {label}\n")
     nxt = next((s for s in steps if s["status"] == "todo"), None)
     for i, s in enumerate(steps, 1):
         print(f"  {marks[s['status']]} {i}. {s['title']}" + ("   ← next" if s is nxt else ""))
@@ -529,9 +577,9 @@ def main():
     p.add_argument("--status", action="store_true"); p.add_argument("--country", help="ISO-2; default: the Stripe account's country")
     p.set_defaults(fn=cmd_demo_venue)
     p = sub.add_parser("setup", help="guided Stripe setup: checks each step and says what to do next")
-    p.add_argument("--copy-key", action="store_true", help="copy STRIPE_KEY into the website's STRIPE_SECRET_KEY (not shown)")
+    p.add_argument("--copy-key", action="store_true", help="copy STRIPE_KEY (and STRIPE_PUBLISHABLE_KEY, if in .env) to the website (not shown)")
     p.add_argument("--publishable-key", help="the pk_test_… key (public) for the website and the app")
-    p.add_argument("--live", action="store_true", help="allow --copy-key with a live key (only when the owner says so)")
+    p.add_argument("--live", action="store_true", help="accept a live key (only when the owner says so)")
     p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_setup)
     p = sub.add_parser("listen", help="test mode: pass Stripe's payment events on to the local site")
     p.add_argument("--to", default="http://localhost:3100/api/stripe/webhook"); p.set_defaults(fn=cmd_listen)
